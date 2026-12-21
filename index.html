@@ -10,9 +10,11 @@
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     html, body { height: 100%; background: #0b141a; color: #e9edef; overflow: hidden; }
     .app { display: flex; flex-direction: column; height: 100dvh; max-width: 900px; margin: 0 auto; background: #111b21; }
-    header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: #202c33; border-bottom: 1px solid #2a3942; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px; background: #202c33; border-bottom: 1px solid #2a3942; }
     .brand { font-weight: 700; font-size: 18px; color: #00a884; }
-    .badge { font-size: 12px; background: #111b21; padding: 4px 10px; border-radius: 999px; color: #8696a0; }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .badge { font-size: 12px; background: #111b21; padding: 4px 10px; border-radius: 999px; color: #8696a0; white-space: nowrap; }
+    .logout-btn { width: auto; padding: 5px 10px; font-size: 12px; border-radius: 8px; background: #2a3942; color: #e9edef; display: none; }
     .screen { flex: 1; display: none; flex-direction: column; overflow: hidden; }
     .screen.active { display: flex; }
     .auth-box { margin: auto; width: 92%; max-width: 380px; background: #202c33; padding: 24px; border-radius: 16px; display: flex; flex-direction: column; gap: 12px; }
@@ -41,15 +43,18 @@
   <div class="app">
     <header>
       <div class="brand">Chat</div>
-      <div class="badge" id="meBadge">غير مسجل</div>
+      <div class="header-actions">
+        <div class="badge" id="meBadge">غير مسجل</div>
+        <button class="logout-btn" id="logoutBtn" type="button">خروج</button>
+      </div>
     </header>
 
     <section class="screen active" id="authScreen">
       <div class="auth-box">
         <h3 style="text-align:center;">تسجيل الدخول أو إنشاء حساب</h3>
-        <input id="phoneInput" type="tel" placeholder="رقم الهاتف (مثال: 0991234567)" />
-        <input id="nameInput" type="text" placeholder="الاسم الفريد (مطلوب عند التسجيل)" />
-        <input id="passInput" type="password" placeholder="كلمة المرور" />
+        <input id="phoneInput" type="tel" placeholder="رقم الهاتف (مثال: 0991234567)" autocomplete="tel" />
+        <input id="nameInput" type="text" placeholder="الاسم الفريد (مطلوب عند التسجيل)" autocomplete="username" />
+        <input id="passInput" type="password" placeholder="كلمة المرور" autocomplete="current-password" />
         <button id="loginBtn">دخول</button>
         <button id="registerBtn" class="secondary">حساب جديد (معرّف تلقائي A1–A802)</button>
         <div class="err" id="authErr"></div>
@@ -112,7 +117,7 @@
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
     import {
       getFirestore, doc, getDoc, setDoc, collection, addDoc,
-      query, orderBy, onSnapshot, runTransaction, getDocs
+      query, orderBy, onSnapshot, runTransaction, getDocs, where
     } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
     const firebaseConfig = {
@@ -129,6 +134,7 @@
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
+    const SESSION_KEY = 'chat_saved_session_v1';
     let currentUser = null;
     let activeChatId = null;
     let unsubMsgs = null;
@@ -141,6 +147,10 @@
       $(id).classList.add('active');
     };
 
+    function normalizePhone(raw) {
+      return raw.replace(/[^\d+]/g, '').replace(/^00/, '+').trim();
+    }
+
     async function sha256(text) {
       const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
       return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -150,9 +160,24 @@
       return [a, b].sort().join('_');
     }
 
+    function saveSession(user) {
+      try {
+        localStorage.setItem(SESSION_KEY, JSON.stringify({
+          phone: user.phone,
+          passHash: user.passHash
+        }));
+      } catch (_) {}
+    }
+
+    function clearSession() {
+      try {
+        localStorage.removeItem(SESSION_KEY);
+      } catch (_) {}
+    }
+
     $('registerBtn').onclick = async () => {
       $('authErr').textContent = '';
-      const phone = $('phoneInput').value.trim();
+      const phone = normalizePhone($('phoneInput').value);
       const name = $('nameInput').value.trim();
       const pass = $('passInput').value;
       if (!phone || !name || pass.length < 4) {
@@ -170,8 +195,8 @@
           const [uSnap, nSnap, cSnap] = await Promise.all([
             tx.get(userRef), tx.get(nameRef), tx.get(counterRef)
           ]);
-          if (uSnap.exists()) throw new Error('الرقم مسجل مسبقاً');
-          if (nSnap.exists()) throw new Error('الاسم مستخدم مسبقاً');
+          if (uSnap.exists()) throw new Error('هذا الرقم مفعّل مسبقاً ولا يمكن تسجيله مرة أخرى.');
+          if (nSnap.exists()) throw new Error('الاسم مستخدم مسبقاً.');
           const nextNum = cSnap.exists() ? (cSnap.data().last || 0) + 1 : 1;
           if (nextNum > 802) throw new Error('تم الوصول للحد الأقصى A802');
           const uid = 'A' + nextNum;
@@ -181,6 +206,7 @@
           tx.set(userRef, profile);
           return profile;
         });
+        saveSession(created);
         enterApp(created);
       } catch (e) {
         $('authErr').textContent = e.message || 'تعذر إنشاء الحساب';
@@ -189,7 +215,7 @@
 
     $('loginBtn').onclick = async () => {
       $('authErr').textContent = '';
-      const phone = $('phoneInput').value.trim();
+      const phone = normalizePhone($('phoneInput').value);
       const pass = $('passInput').value;
       if (!phone || !pass) {
         $('authErr').textContent = 'أدخل الرقم وكلمة المرور.';
@@ -201,16 +227,50 @@
         return;
       }
       const data = snap.data();
-      if (data.passHash !== await sha256(pass)) {
+      const passHash = await sha256(pass);
+      if (data.passHash !== passHash) {
         $('authErr').textContent = 'كلمة المرور غير صحيحة.';
         return;
       }
+      saveSession(data);
       enterApp(data);
     };
+
+    $('logoutBtn').onclick = () => {
+      clearSession();
+      currentUser = null;
+      activeChatId = null;
+      if (unsubMsgs) { unsubMsgs(); unsubMsgs = null; }
+      $('meBadge').textContent = 'غير مسجل';
+      $('logoutBtn').style.display = 'none';
+      $('passInput').value = '';
+      showScreen('authScreen');
+    };
+
+    async function restoreSession() {
+      try {
+        const raw = localStorage.getItem(SESSION_KEY);
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+        if (!saved?.phone || !saved?.passHash) return;
+        const snap = await getDoc(doc(db, 'users', saved.phone));
+        if (!snap.exists()) {
+          clearSession();
+          return;
+        }
+        const data = snap.data();
+        if (data.passHash !== saved.passHash) {
+          clearSession();
+          return;
+        }
+        enterApp(data);
+      } catch (_) {}
+    }
 
     function enterApp(user) {
       currentUser = user;
       $('meBadge').textContent = `${user.name} (${user.uid})`;
+      $('logoutBtn').style.display = 'inline-block';
       showScreen('mainScreen');
       loadUsers();
       loadStatuses();
@@ -242,11 +302,18 @@
 
     $('openChatBtn').onclick = async () => {
       const val = $('targetIdInput').value.trim();
-      if (!val) return;
+      if (!val || !currentUser) return;
       if (val.toUpperCase().startsWith('A')) {
-        openChat(val.toUpperCase(), val.toUpperCase());
+        const uid = val.toUpperCase();
+        const q = query(collection(db, 'users'), where('uid', '==', uid));
+        const snap = await getDocs(q);
+        if (!snap.empty) {
+          const u = snap.docs[0].data();
+          openChat(u.uid, u.name);
+        }
       } else {
-        const snap = await getDoc(doc(db, 'users', val));
+        const phone = normalizePhone(val);
+        const snap = await getDoc(doc(db, 'users', phone));
         if (snap.exists()) openChat(snap.data().uid, snap.data().name);
       }
     };
@@ -346,6 +413,8 @@
       if (pc) { pc.close(); pc = null; }
       if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
     };
+
+    restoreSession();
 
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
