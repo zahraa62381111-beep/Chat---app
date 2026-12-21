@@ -40,6 +40,8 @@
     .err { color: #ff6b6b; font-size: 13px; min-height: 18px; }
     .incoming-call { display: none; padding: 10px 14px; background: #005c4b; align-items: center; justify-content: space-between; gap: 8px; }
     .incoming-call.active { display: flex; }
+    .my-code-box { background: #111b21; border: 1px dashed #00a884; border-radius: 12px; padding: 12px; text-align: center; }
+    .my-code-box b { font-size: 22px; letter-spacing: 2px; color: #00a884; }
   </style>
 </head>
 <body>
@@ -69,6 +71,7 @@
         <button id="loginBtn" type="button">دخول</button>
         <button id="registerBtn" type="button" class="secondary">حساب جديد</button>
         <div class="err" id="authErr"></div>
+        <div style="font-size:12px; color:#8696a0; text-align:center; line-height:1.6;">بعد التسجيل رح يعطيك كود فريد خاص فيك<br>اعطيه لأي حدا بدو يحكي معك</div>
       </div>
     </section>
 
@@ -80,9 +83,16 @@
       </div>
 
       <div class="screen active" id="chatsTab">
-        <div style="padding:10px; display:flex; gap:8px;">
-          <input id="targetIdInput" placeholder="أدخل كود الحساب أو رقم الهاتف" />
-          <button id="openChatBtn" type="button" style="width:auto; padding:0 16px;">بحث</button>
+        <div style="padding:10px; display:flex; flex-direction:column; gap:8px;">
+          <div class="my-code-box">
+            <div style="font-size:12px; color:#8696a0;">كودك الخاص - اعطيه للي بدو يحكي معك</div>
+            <b id="myCodeText">---</b>
+            <div><button id="copyCodeBtn" type="button" class="secondary" style="width:auto; padding:6px 14px; margin-top:6px;">نسخ الكود</button></div>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <input id="targetIdInput" placeholder="اكتب كود الشخص فقط - مثال ABC123" />
+            <button id="openChatBtn" type="button" style="width:auto; padding:0 16px;">بحث</button>
+          </div>
         </div>
         <div class="err" id="chatErr" style="padding:0 12px;"></div>
         <div class="list" id="searchResultBox"></div>
@@ -186,7 +196,19 @@
     };
 
     function normalizePhone(raw) {
-      return raw.replace(/[^\d+]/g, '').replace(/^00/, '+').trim();
+      let p = String(raw || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+      p = p.replace(/[^\d+]/g, '').trim();
+      if (p.startsWith('00')) p = '+' + p.slice(2);
+      if (p.startsWith('+963')) return p;
+      if (p.startsWith('963')) return '+' + p;
+      if (p.startsWith('0')) p = p.slice(1);
+      if (/^9\d{8}$/.test(p)) return '+963' + p;
+      if (/^\d{9,}$/.test(p) && !p.startsWith('+')) return '+' + p;
+      return p;
+    }
+
+    function normalizeName(raw) {
+      return String(raw || '').replace(/\s+/g, ' ').trim().toLowerCase();
     }
 
     async function sha256(text) {
@@ -198,10 +220,10 @@
       return [a, b].sort().join('_');
     }
 
+    // كود فريد: 3 أحرف + 3 أرقام، بدون أحرف متشابهة
     function generateUniqueCode() {
       const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
       const digits = '0123456789';
-
       const pickUnique = (pool, count) => {
         const arr = pool.split('');
         const result = [];
@@ -213,7 +235,6 @@
         }
         return result;
       };
-
       const chosenLetters = pickUnique(letters, 3);
       const chosenDigits = pickUnique(digits, 3);
       return chosenLetters.join('') + chosenDigits.join('');
@@ -280,14 +301,14 @@
     $('registerBtn').onclick = async () => {
       $('authErr').textContent = '';
       const phone = normalizePhone($('phoneInput').value);
-      const name = $('nameInput').value.trim();
+      const name = $('nameInput').value.replace(/\s+/g, ' ').trim();
       const pass = $('passInput').value;
       if (!phone || !name || pass.length < 4) {
         $('authErr').textContent = 'أدخل الرقم والاسم وكلمة مرور (4 أحرف فأكثر).';
         return;
       }
       try {
-        const nameKey = name.toLowerCase();
+        const nameKey = normalizeName(name);
         const passHash = await sha256(pass);
         const userRef = doc(db, 'users', phone);
         const nameRef = doc(db, 'usernames', nameKey);
@@ -299,6 +320,7 @@
           if (uSnap.exists()) throw new Error('هذا الرقم مفعّل مسبقاً ولا يمكن تسجيله مرة أخرى.');
           if (nSnap.exists()) throw new Error('الاسم مستخدم مسبقاً.');
 
+          // توليد كود فريد خاص بهذا الحساب - ما بيتكرر أبداً
           let uid = '';
           let codeRef = null;
           let attempts = 0;
@@ -315,8 +337,8 @@
           }
           if (!uid) throw new Error('تعذر توليد كود فريد، حاول مرة أخرى.');
 
-          const profile = { uid, phone, name, passHash, createdAt: Date.now() };
-          tx.set(codeRef, { uid, phone, name });
+          const profile = { uid, phone, name, nameLower: nameKey, passHash, createdAt: Date.now() };
+          tx.set(codeRef, { uid, phone, name, nameLower: nameKey });
           tx.set(nameRef, { uid, phone });
           tx.set(userRef, profile);
           return profile;
@@ -340,7 +362,7 @@
       try {
         const snap = await getDoc(doc(db, 'users', phone));
         if (!snap.exists()) {
-          $('authErr').textContent = 'الحساب غير موجود.';
+          $('authErr').textContent = 'الحساب غير موجود. تأكد من الرقم أو سجل حساب جديد.';
           return;
         }
         const data = snap.data();
@@ -352,7 +374,8 @@
         saveSession(data);
         enterApp(data);
       } catch (e) {
-        $('authErr').textContent = 'تعذر الاتصال بالخادم.';
+        console.error(e);
+        $('authErr').textContent = 'تعذر الاتصال بالخادم. تأكد من النت وصلاحيات Firestore.';
       }
     };
 
@@ -369,6 +392,17 @@
       $('passInput').value = '';
       $('callStatus').textContent = '';
       showScreen('authScreen');
+    };
+
+    $('copyCodeBtn').onclick = async () => {
+      if (!currentUser?.uid) return;
+      try {
+        await navigator.clipboard.writeText(currentUser.uid);
+        $('copyCodeBtn').textContent = 'تم النسخ ✓';
+        setTimeout(() => $('copyCodeBtn').textContent = 'نسخ الكود', 1500);
+      } catch (_) {
+        prompt('انسخ كودك:', currentUser.uid);
+      }
     };
 
     async function restoreSession() {
@@ -395,6 +429,7 @@
       cleanupListeners();
       currentUser = user;
       $('meBadge').textContent = `${user.name} (${user.uid})`;
+      $('myCodeText').textContent = user.uid;
       $('logoutBtn').style.display = 'inline-block';
       $('searchResultBox').innerHTML = '';
       showScreen('mainScreen');
@@ -422,7 +457,7 @@
       const sub = document.createElement('div');
       sub.style.fontSize = '12px';
       sub.style.color = '#8696a0';
-      sub.textContent = u.uid;
+      sub.textContent = 'الكود: ' + u.uid;
       info.append(strong, sub);
 
       const action = document.createElement('span');
@@ -433,37 +468,38 @@
       box.appendChild(el);
     }
 
+    // البحث بالكود فقط - لا اسم ولا رقم
     $('openChatBtn').onclick = async () => {
       $('chatErr').textContent = '';
       $('searchResultBox').innerHTML = '';
-      const val = $('targetIdInput').value.trim();
-      if (!val || !currentUser) return;
+      const rawVal = $('targetIdInput').value.trim();
+      if (!rawVal || !currentUser) return;
+
+      const code = rawVal.toUpperCase().replace(/\s+/g, '');
+
+      // لازم الكود يكون كامل: 3 أحرف + 3 أرقام
+      if (!/^[A-Z]{3}\d{3}$/.test(code)) {
+        $('chatErr').textContent = 'ابحث بالكود فقط. اكتب الكود كامل - مثال: ABC123';
+        return;
+      }
+      if (code === currentUser.uid) {
+        $('chatErr').textContent = 'هذا كودك انت.';
+        return;
+      }
+
       try {
-        const isCode = /[A-Za-z]/.test(val);
-        if (isCode) {
-          const uid = val.toUpperCase();
-          const codeSnap = await getDoc(doc(db, 'codes', uid));
-          if (codeSnap.exists()) {
-            renderFoundUser(codeSnap.data());
-          } else {
-            const q = query(collection(db, 'users'), where('uid', '==', uid));
-            const snap = await getDocs(q);
-            if (!snap.empty) {
-              renderFoundUser(snap.docs[0].data());
-            } else {
-              $('chatErr').textContent = 'لم يتم العثور على مستخدم بهذا الكود.';
-            }
-          }
-        } else {
-          const phone = normalizePhone(val);
-          const snap = await getDoc(doc(db, 'users', phone));
-          if (snap.exists()) {
-            renderFoundUser(snap.data());
-          } else {
-            $('chatErr').textContent = 'لم يتم العثور على مستخدم بهذا الرقم.';
-          }
+        const codeSnap = await getDoc(doc(db, 'codes', code));
+        if (codeSnap.exists()) {
+          renderFoundUser(codeSnap.data());
+          return;
         }
-      } catch (_) {
+        // fallback للمستخدمين القدامى
+        const q = query(collection(db, 'users'), where('uid', '==', code));
+        const snap = await getDocs(q);
+        if (!snap.empty) renderFoundUser(snap.docs[0].data());
+        else $('chatErr').textContent = 'لا يوجد حساب بهذا الكود. تأكد من الكود كامل.';
+      } catch (e) {
+        console.error(e);
         $('chatErr').textContent = 'حدث خطأ أثناء البحث.';
       }
     };
@@ -573,7 +609,7 @@
             card.appendChild(p);
           }
 
-          if (s.imgData && typeof s.imgData === 'string' && s.imgData.startsWith('data:image/')) {
+          if (s.imgData && typeof s.imgData === 'string' && s.imgData.startsWith('data:[STRIPPED] {
             const img = document.createElement('img');
             img.className = 'status-img';
             img.src = s.imgData;
