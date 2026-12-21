@@ -63,11 +63,11 @@
     <section class="screen active" id="authScreen">
       <div class="auth-box">
         <h3 style="text-align:center;">تسجيل الدخول أو إنشاء حساب</h3>
-        <input id="phoneInput" type="tel" placeholder="رقم الهاتف (مثال: 0991234567)" autocomplete="tel" />
-        <input id="nameInput" type="text" placeholder="الاسم الفريد (مطلوب عند التسجيل)" autocomplete="username" />
+        <input id="phoneInput" type="tel" placeholder="رقم الهاتف" autocomplete="tel" />
+        <input id="nameInput" type="text" placeholder="الاسم الفريد" autocomplete="username" />
         <input id="passInput" type="password" placeholder="كلمة المرور" autocomplete="current-password" />
         <button id="loginBtn" type="button">دخول</button>
-        <button id="registerBtn" type="button" class="secondary">حساب جديد (معرّف فريد 3 أحرف + 3 أرقام)</button>
+        <button id="registerBtn" type="button" class="secondary">حساب جديد</button>
         <div class="err" id="authErr"></div>
       </div>
     </section>
@@ -81,11 +81,11 @@
 
       <div class="screen active" id="chatsTab">
         <div style="padding:10px; display:flex; gap:8px;">
-          <input id="targetIdInput" placeholder="أدخل معرّف المستخدم (مثل KMP482) أو رقم الهاتف" />
-          <button id="openChatBtn" type="button" style="width:auto; padding:0 16px;">فتح</button>
+          <input id="targetIdInput" placeholder="أدخل كود الحساب أو رقم الهاتف" />
+          <button id="openChatBtn" type="button" style="width:auto; padding:0 16px;">بحث</button>
         </div>
         <div class="err" id="chatErr" style="padding:0 12px;"></div>
-        <div class="list" id="usersList"></div>
+        <div class="list" id="searchResultBox"></div>
       </div>
 
       <div class="screen" id="statusTab">
@@ -100,7 +100,7 @@
 
       <div class="screen" id="callTab">
         <div style="padding:12px; display:flex; flex-direction:column; gap:10px;">
-          <input id="callPeerId" placeholder="معرّف الطرف الآخر (مثل KMP482)" />
+          <input id="callPeerId" placeholder="كود الحساب للطرف الآخر" />
           <div style="display:flex; gap:8px;">
             <button id="startCallBtn" type="button">بدء مكالمة WebRTC</button>
             <button id="hangupBtn" type="button" class="danger">إنهاء</button>
@@ -313,7 +313,7 @@
             }
             attempts++;
           }
-          if (!uid) throw new Error('تعذر توليد معرّف فريد، حاول مرة أخرى.');
+          if (!uid) throw new Error('تعذر توليد كود فريد، حاول مرة أخرى.');
 
           const profile = { uid, phone, name, passHash, createdAt: Date.now() };
           tx.set(codeRef, { uid, phone, name });
@@ -362,6 +362,8 @@
       clearSession();
       currentUser = null;
       activeChatId = null;
+      $('searchResultBox').innerHTML = '';
+      $('targetIdInput').value = '';
       $('meBadge').textContent = 'غير مسجل';
       $('logoutBtn').style.display = 'none';
       $('passInput').value = '';
@@ -394,8 +396,8 @@
       currentUser = user;
       $('meBadge').textContent = `${user.name} (${user.uid})`;
       $('logoutBtn').style.display = 'inline-block';
+      $('searchResultBox').innerHTML = '';
       showScreen('mainScreen');
-      loadUsers();
       loadStatuses();
       listenForIncomingCalls();
     }
@@ -404,40 +406,36 @@
       btn.onclick = () => switchTab(btn.dataset.tab);
     });
 
-    async function loadUsers() {
-      try {
-        const snap = await getDocs(collection(db, 'users'));
-        const list = $('usersList');
-        list.innerHTML = '';
-        snap.forEach(d => {
-          const u = d.data();
-          if (u.uid === currentUser.uid) return;
-          const el = document.createElement('div');
-          el.className = 'card';
-
-          const info = document.createElement('div');
-          const strong = document.createElement('strong');
-          strong.textContent = u.name;
-          const sub = document.createElement('div');
-          sub.style.fontSize = '12px';
-          sub.style.color = '#8696a0';
-          sub.textContent = u.uid;
-          info.append(strong, sub);
-
-          const action = document.createElement('span');
-          action.textContent = 'فتح';
-
-          el.append(info, action);
-          el.onclick = () => openChat(u.uid, u.name);
-          list.appendChild(el);
-        });
-      } catch (_) {
-        $('chatErr').textContent = 'تعذر تحميل قائمة المستخدمين.';
+    function renderFoundUser(u) {
+      const box = $('searchResultBox');
+      box.innerHTML = '';
+      if (!u || u.uid === currentUser.uid) {
+        $('chatErr').textContent = 'لم يتم العثور على حساب مطابق.';
+        return;
       }
+      const el = document.createElement('div');
+      el.className = 'card';
+
+      const info = document.createElement('div');
+      const strong = document.createElement('strong');
+      strong.textContent = u.name;
+      const sub = document.createElement('div');
+      sub.style.fontSize = '12px';
+      sub.style.color = '#8696a0';
+      sub.textContent = u.uid;
+      info.append(strong, sub);
+
+      const action = document.createElement('span');
+      action.textContent = 'فتح';
+
+      el.append(info, action);
+      el.onclick = () => openChat(u.uid, u.name);
+      box.appendChild(el);
     }
 
     $('openChatBtn').onclick = async () => {
       $('chatErr').textContent = '';
+      $('searchResultBox').innerHTML = '';
       const val = $('targetIdInput').value.trim();
       if (!val || !currentUser) return;
       try {
@@ -446,23 +444,21 @@
           const uid = val.toUpperCase();
           const codeSnap = await getDoc(doc(db, 'codes', uid));
           if (codeSnap.exists()) {
-            const c = codeSnap.data();
-            openChat(c.uid, c.name);
+            renderFoundUser(codeSnap.data());
           } else {
             const q = query(collection(db, 'users'), where('uid', '==', uid));
             const snap = await getDocs(q);
             if (!snap.empty) {
-              const u = snap.docs[0].data();
-              openChat(u.uid, u.name);
+              renderFoundUser(snap.docs[0].data());
             } else {
-              $('chatErr').textContent = 'لم يتم العثور على مستخدم بهذا المعرّف.';
+              $('chatErr').textContent = 'لم يتم العثور على مستخدم بهذا الكود.';
             }
           }
         } else {
           const phone = normalizePhone(val);
           const snap = await getDoc(doc(db, 'users', phone));
           if (snap.exists()) {
-            openChat(snap.data().uid, snap.data().name);
+            renderFoundUser(snap.data());
           } else {
             $('chatErr').textContent = 'لم يتم العثور على مستخدم بهذا الرقم.';
           }
@@ -523,7 +519,7 @@
 
       if (file) {
         if (file.size > 700 * 1024) {
-          $('statusErr').textContent = 'حجم الصورة كبير جداً (الحد الأقصى 700KB للحفاظ على عمل Firestore).';
+          $('statusErr').textContent = 'حجم الصورة كبير جداً (الحد الأقصى 700KB).';
           return;
         }
         imgData = await new Promise((res, rej) => {
@@ -612,7 +608,7 @@
       $('callStatus').textContent = '';
       const peer = $('callPeerId').value.trim().toUpperCase();
       if (!peer || !currentUser) {
-        $('callStatus').textContent = 'أدخل معرّف الطرف الآخر.';
+        $('callStatus').textContent = 'أدخل كود الطرف الآخر.';
         return;
       }
       if (peer === currentUser.uid) {
