@@ -42,6 +42,11 @@
     .incoming-call.active { display: flex; }
     .my-code-box { background: #111b21; border: 1px dashed #00a884; border-radius: 12px; padding: 12px; text-align: center; }
     .my-code-box b { font-size: 22px; letter-spacing: 2px; color: #00a884; }
+    /* نافذة الكود بعد التسجيل */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.75); display: none; align-items: center; justify-content: center; z-index: 999; padding: 16px; }
+    .modal-overlay.active { display: flex; }
+    .modal-box { background: #202c33; width: 100%; max-width: 360px; border-radius: 20px; padding: 28px 22px; text-align: center; display: flex; flex-direction: column; gap: 14px; border: 1px solid #00a884; }
+    .modal-box .big-code { font-size: 42px; font-weight: 800; letter-spacing: 4px; color: #00a884; background: #111b21; padding: 16px 10px; border-radius: 14px; border: 1px dashed #00a884; }
   </style>
 </head>
 <body>
@@ -137,6 +142,18 @@
     </section>
   </div>
 
+  <!-- نافذة عرض الكود أول ما يسجل -->
+  <div class="modal-overlay" id="codeModal">
+    <div class="modal-box">
+      <div style="font-size:40px;">🎉</div>
+      <h3>تم إنشاء حسابك بنجاح!</h3>
+      <div style="font-size:14px; color:#8696a0; line-height:1.6;">هذا هو كودك الخاص فيك<br>احفظو واعطيه لأي حدا بدو يحكي معك<br>ما حدا بيقدر يلاقيك بدونو</div>
+      <div class="big-code" id="newCodeText">---</div>
+      <button id="copyNewCodeBtn" type="button" class="secondary">نسخ الكود</button>
+      <button id="closeCodeModalBtn" type="button">تمام فهمت ✅</button>
+    </div>
+  </div>
+
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
     import {
@@ -220,7 +237,6 @@
       return [a, b].sort().join('_');
     }
 
-    // كود فريد: 3 أحرف + 3 أرقام، بدون أحرف متشابهة
     function generateUniqueCode() {
       const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
       const digits = '0123456789';
@@ -239,6 +255,30 @@
       const chosenDigits = pickUnique(digits, 3);
       return chosenLetters.join('') + chosenDigits.join('');
     }
+
+    // عرض نافذة الكود بعد التسجيل
+    function showCodeModal(code) {
+      $('newCodeText').textContent = code;
+      $('copyNewCodeBtn').textContent = 'نسخ الكود';
+      $('codeModal').classList.add('active');
+    }
+    function hideCodeModal() {
+      $('codeModal').classList.remove('active');
+    }
+    $('closeCodeModalBtn').onclick = () => hideCodeModal();
+    $('copyNewCodeBtn').onclick = async () => {
+      const code = $('newCodeText').textContent;
+      try {
+        await navigator.clipboard.writeText(code);
+        $('copyNewCodeBtn').textContent = 'تم النسخ ✓';
+      } catch (_) {
+        prompt('انسخ كودك:', code);
+      }
+    };
+    // ما يخلي النافذة تسكر إذا كبس برا بالغلط
+    $('codeModal').onclick = (e) => {
+      if (e.target.id === 'codeModal') hideCodeModal();
+    };
 
     function saveSession(user) {
       try {
@@ -320,7 +360,6 @@
           if (uSnap.exists()) throw new Error('هذا الرقم مفعّل مسبقاً ولا يمكن تسجيله مرة أخرى.');
           if (nSnap.exists()) throw new Error('الاسم مستخدم مسبقاً.');
 
-          // توليد كود فريد خاص بهذا الحساب - ما بيتكرر أبداً
           let uid = '';
           let codeRef = null;
           let attempts = 0;
@@ -346,6 +385,8 @@
 
         saveSession(created);
         enterApp(created);
+        // أهم شي: عرض الكود فوراً بعد التسجيل
+        showCodeModal(created.uid);
       } catch (e) {
         $('authErr').textContent = e.message || 'تعذر إنشاء الحساب';
       }
@@ -373,6 +414,8 @@
         }
         saveSession(data);
         enterApp(data);
+        // الدخول العادي ما بنعرض النافذة، لأنو هو بيعرف كودو
+        // بس إذا بدك يطلع كمان عند الدخول قلّي
       } catch (e) {
         console.error(e);
         $('authErr').textContent = 'تعذر الاتصال بالخادم. تأكد من النت وصلاحيات Firestore.';
@@ -468,7 +511,6 @@
       box.appendChild(el);
     }
 
-    // البحث بالكود فقط - لا اسم ولا رقم
     $('openChatBtn').onclick = async () => {
       $('chatErr').textContent = '';
       $('searchResultBox').innerHTML = '';
@@ -477,7 +519,6 @@
 
       const code = rawVal.toUpperCase().replace(/\s+/g, '');
 
-      // لازم الكود يكون كامل: 3 أحرف + 3 أرقام
       if (!/^[A-Z]{3}\d{3}$/.test(code)) {
         $('chatErr').textContent = 'ابحث بالكود فقط. اكتب الكود كامل - مثال: ABC123';
         return;
@@ -493,7 +534,6 @@
           renderFoundUser(codeSnap.data());
           return;
         }
-        // fallback للمستخدمين القدامى
         const q = query(collection(db, 'users'), where('uid', '==', code));
         const snap = await getDocs(q);
         if (!snap.empty) renderFoundUser(snap.docs[0].data());
