@@ -67,7 +67,7 @@
         <input id="nameInput" type="text" placeholder="الاسم الفريد (مطلوب عند التسجيل)" autocomplete="username" />
         <input id="passInput" type="password" placeholder="كلمة المرور" autocomplete="current-password" />
         <button id="loginBtn" type="button">دخول</button>
-        <button id="registerBtn" type="button" class="secondary">حساب جديد (معرّف تلقائي A1–A802)</button>
+        <button id="registerBtn" type="button" class="secondary">حساب جديد (معرّف فريد 3 أحرف + 3 أرقام)</button>
         <div class="err" id="authErr"></div>
       </div>
     </section>
@@ -81,7 +81,7 @@
 
       <div class="screen active" id="chatsTab">
         <div style="padding:10px; display:flex; gap:8px;">
-          <input id="targetIdInput" placeholder="أدخل معرّف المستخدم (مثل A1) أو رقم الهاتف" />
+          <input id="targetIdInput" placeholder="أدخل معرّف المستخدم (مثل KMP482) أو رقم الهاتف" />
           <button id="openChatBtn" type="button" style="width:auto; padding:0 16px;">فتح</button>
         </div>
         <div class="err" id="chatErr" style="padding:0 12px;"></div>
@@ -100,7 +100,7 @@
 
       <div class="screen" id="callTab">
         <div style="padding:12px; display:flex; flex-direction:column; gap:10px;">
-          <input id="callPeerId" placeholder="معرّف الطرف الآخر (مثل A2)" />
+          <input id="callPeerId" placeholder="معرّف الطرف الآخر (مثل KMP482)" />
           <div style="display:flex; gap:8px;">
             <button id="startCallBtn" type="button">بدء مكالمة WebRTC</button>
             <button id="hangupBtn" type="button" class="danger">إنهاء</button>
@@ -198,6 +198,27 @@
       return [a, b].sort().join('_');
     }
 
+    function generateUniqueCode() {
+      const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+      const digits = '0123456789';
+
+      const pickUnique = (pool, count) => {
+        const arr = pool.split('');
+        const result = [];
+        for (let i = 0; i < count; i++) {
+          const randBytes = new Uint32Array(1);
+          crypto.getRandomValues(randBytes);
+          const idx = randBytes[0] % arr.length;
+          result.push(arr.splice(idx, 1)[0]);
+        }
+        return result;
+      };
+
+      const chosenLetters = pickUnique(letters, 3);
+      const chosenDigits = pickUnique(digits, 3);
+      return chosenLetters.join('') + chosenDigits.join('');
+    }
+
     function saveSession(user) {
       try {
         localStorage.setItem(SESSION_KEY, JSON.stringify({
@@ -270,23 +291,37 @@
         const passHash = await sha256(pass);
         const userRef = doc(db, 'users', phone);
         const nameRef = doc(db, 'usernames', nameKey);
-        const counterRef = doc(db, 'meta', 'counter');
 
         const created = await runTransaction(db, async (tx) => {
-          const [uSnap, nSnap, cSnap] = await Promise.all([
-            tx.get(userRef), tx.get(nameRef), tx.get(counterRef)
+          const [uSnap, nSnap] = await Promise.all([
+            tx.get(userRef), tx.get(nameRef)
           ]);
           if (uSnap.exists()) throw new Error('هذا الرقم مفعّل مسبقاً ولا يمكن تسجيله مرة أخرى.');
           if (nSnap.exists()) throw new Error('الاسم مستخدم مسبقاً.');
-          const nextNum = cSnap.exists() ? (cSnap.data().last || 0) + 1 : 1;
-          if (nextNum > 802) throw new Error('تم الوصول للحد الأقصى A802');
-          const uid = 'A' + nextNum;
+
+          let uid = '';
+          let codeRef = null;
+          let attempts = 0;
+          while (attempts < 20) {
+            const candidate = generateUniqueCode();
+            const ref = doc(db, 'codes', candidate);
+            const cSnap = await tx.get(ref);
+            if (!cSnap.exists()) {
+              uid = candidate;
+              codeRef = ref;
+              break;
+            }
+            attempts++;
+          }
+          if (!uid) throw new Error('تعذر توليد معرّف فريد، حاول مرة أخرى.');
+
           const profile = { uid, phone, name, passHash, createdAt: Date.now() };
-          tx.set(counterRef, { last: nextNum }, { merge: true });
+          tx.set(codeRef, { uid, phone, name });
           tx.set(nameRef, { uid, phone });
           tx.set(userRef, profile);
           return profile;
         });
+
         saveSession(created);
         enterApp(created);
       } catch (e) {
@@ -406,15 +441,22 @@
       const val = $('targetIdInput').value.trim();
       if (!val || !currentUser) return;
       try {
-        if (val.toUpperCase().startsWith('A')) {
+        const isCode = /[A-Za-z]/.test(val);
+        if (isCode) {
           const uid = val.toUpperCase();
-          const q = query(collection(db, 'users'), where('uid', '==', uid));
-          const snap = await getDocs(q);
-          if (!snap.empty) {
-            const u = snap.docs[0].data();
-            openChat(u.uid, u.name);
+          const codeSnap = await getDoc(doc(db, 'codes', uid));
+          if (codeSnap.exists()) {
+            const c = codeSnap.data();
+            openChat(c.uid, c.name);
           } else {
-            $('chatErr').textContent = 'لم يتم العثور على مستخدم بهذا المعرّف.';
+            const q = query(collection(db, 'users'), where('uid', '==', uid));
+            const snap = await getDocs(q);
+            if (!snap.empty) {
+              const u = snap.docs[0].data();
+              openChat(u.uid, u.name);
+            } else {
+              $('chatErr').textContent = 'لم يتم العثور على مستخدم بهذا المعرّف.';
+            }
           }
         } else {
           const phone = normalizePhone(val);
