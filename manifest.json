@@ -1,17 +1,17 @@
 {
-  "name": "Chat",
-  "short_name": "Chat",
-  "start_url": "./",
-  "scope": "./",
-  "display": "standalone",
-  "orientation": "portrait",
   "background_color": "#0b141a",
-  "theme_color": "#0b141a",
+  "display": "standalone",
   "icons": [
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%2300a884'/%3E%3Ctext x='96' y='125' font-size='96' text-anchor='middle' fill='white' font-family='Arial'%3EC%3C/text%3E%3C/svg%3E",
       "sizes": "192x192",
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%2300a884'/%3E%3Ctext x='96' y='125' font-size='90' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'%3EC%3C/text%3E%3C/svg%3E",
       "type": "image/svg+xml"
     }
-  ]
+  ],
+  "name": "Chat",
+  "orientation": "portrait",
+  "scope": "./",
+  "short_name": "Chat",
+  "start_url": "./",
+  "theme_color": "#0b141a"
 }
