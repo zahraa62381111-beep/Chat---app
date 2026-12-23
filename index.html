@@ -96,7 +96,7 @@
         <button id="authBtn" type="button">دخول</button>
         <div class="err" id="authErr"></div>
         <div class="ok" id="authOk"></div>
-        <div class="hint">بعد التسجيل يطلعلك كود فريد — ما حدا يقدر يراسلك إلا بكوده وموافقتك</div>
+        <div class="hint">سجّل بالبريد الإلكتروني وكلمة المرور<br>بعد التسجيل يطلعلك كود فريد خاص فيك</div>
       </div>
     </section>
     <section class="screen" id="mainScreen">
@@ -195,7 +195,7 @@
   </div>
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
-    import { getAuth, onAuthStateChanged, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+    import { getAuth, onAuthStateChanged, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
     import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, addDoc, query, orderBy, onSnapshot, where, writeBatch, updateDoc, increment, serverTimestamp, arrayUnion, arrayRemove, limit } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
     const firebaseConfig = { apiKey: "AIzaSyC4xf2Zux1y7igHWoVMGr1D1sqBk1dODR0", authDomain: "chat-b7d29.firebaseapp.com", databaseURL: "https://chat-b7d29-default-rtdb.firebaseio.com", projectId: "chat-b7d29", storageBucket: "chat-b7d29.firebasestorage.app", messagingSenderId: "180533047807", appId: "1:180533047807:web:c188d6b51b04b9fa5077ca", measurementId: "G-2XX7EVMDN0" };
@@ -223,7 +223,6 @@
     const displayName = (name, code) => code ? `${name} (${code})` : name;
     const showScreen = (id) => { document.querySelectorAll('.app > .screen').forEach(s => s.classList.remove('active')); $(id).classList.add('active'); };
     const switchTab = (tabId) => { document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId)); document.querySelectorAll('#mainScreen > .screen').forEach(s => s.classList.toggle('active', s.id === tabId)); };
-    const showAuthError = (e) => { $('authErr').textContent = e?.code ? e.code + ' : ' + e.message : (e?.message || String(e)); console.error(e); };
 
     function randomInt(max) { const b = new Uint32Array(1); crypto.getRandomValues(b); return b[0] % max; }
     function generateCode() { const L = 'ABCDEFGHJKLMNPQRSTUVWXYZ', D = '0123456789'; let s = ''; for (let i=0;i<3;i++) s += L[randomInt(L.length)]; for (let i=0;i<3;i++) s += D[randomInt(D.length)]; return s; }
@@ -236,7 +235,6 @@
     $('copyNewCodeBtn').onclick = async () => { const c = $('newCodeText').textContent; try { await navigator.clipboard.writeText(c); $('copyNewCodeBtn').textContent = 'تم النسخ ✓'; } catch { prompt('انسخ كودك:', c); } };
     $('codeModal').onclick = (e) => { if (e.target.id === 'codeModal') hideCodeModal(); };
 
-    // ===== AUTH TABS =====
     $('tabLoginBtn').onclick = () => {
       authMode = 'login';
       $('tabLoginBtn').classList.add('active'); $('tabSignupBtn').classList.remove('active');
@@ -252,6 +250,26 @@
       $('authErr').textContent = ''; $('authOk').textContent = '';
     };
 
+    // ===== دالة الإنقاذ الذكية للتسجيل =====
+    async function ensureProfileForAuthUser(authUser, nameInputValue) {
+      // 1. هل الملف موجود في Firestore؟
+      const existing = await getDoc(doc(db,'users',authUser.uid));
+      if (existing.exists()) return existing.data();
+
+      // 2. غير موجود: أنشئ ملفاً جديداً (حالة محاولة سابقة فاشلة)
+      let name = (nameInputValue || '').replace(/\s+/g,' ').trim();
+      if (name.length < 3) name = (authUser.email || 'user').split('@')[0];
+      const nameKey = normalizeName(name) + '_' + authUser.uid.slice(0,4);
+      const newCode = await generateUniqueCode();
+      const profile = { uid: authUser.uid, code: newCode, name, nameLower: nameKey, email: authUser.email || '', blocked: [], createdAt: serverTimestamp() };
+      const batch = writeBatch(db);
+      batch.set(doc(db,'codes',newCode), { uid: authUser.uid, code: newCode, name });
+      batch.set(doc(db,'usernames',nameKey), { uid: authUser.uid });
+      batch.set(doc(db,'users',authUser.uid), profile);
+      await batch.commit();
+      return { profile, isNew: true };
+    }
+
     $('authBtn').onclick = async () => {
       $('authErr').textContent = ''; $('authOk').textContent = '';
       const email = $('emailInput').value.trim().toLowerCase();
@@ -263,27 +281,28 @@
         if (authMode === 'login') {
           btn.textContent = 'جاري الدخول...';
           const cred = await signInWithEmailAndPassword(auth, email, pass);
-          const uSnap = await getDoc(doc(db,'users',cred.user.uid));
-          if (!uSnap.exists()) { $('authErr').textContent = 'الحساب موجود لكن بياناته ناقصة.'; await signOut(auth); return; }
-          enterApp(uSnap.data());
+          // إنقاذ تلقائي إذا كان الحساب موجوداً في Auth بدون ملف Firestore
+          const res = await ensureProfileForAuthUser(cred.user, '');
+          const profile = res.profile || res;
+          enterApp(profile);
+          if (res.isNew) showCodeModal(profile.code);
         } else {
           btn.textContent = 'جاري الإنشاء...';
           const name = $('nameInput').value.replace(/\s+/g,' ').trim();
           if (name.length < 3) { $('authErr').textContent = 'أدخل اسم فريد (3 أحرف على الأقل).'; return; }
-          const nameKey = normalizeName(name);
-          const nSnap = await getDoc(doc(db,'usernames',nameKey));
-          if (nSnap.exists()) { $('authErr').textContent = 'الاسم مستخدم مسبقاً.'; return; }
-          const cred = await createUserWithEmailAndPassword(auth, email, pass);
-          const fbUid = cred.user.uid;
-          const newCode = await generateUniqueCode();
-          const profile = { uid: fbUid, code: newCode, name, nameLower: nameKey, email, blocked: [], createdAt: serverTimestamp() };
-          const batch = writeBatch(db);
-          batch.set(doc(db,'codes',newCode), { uid: fbUid, code: newCode, name });
-          batch.set(doc(db,'usernames',nameKey), { uid: fbUid });
-          batch.set(doc(db,'users',fbUid), profile);
-          await batch.commit();
+          let cred;
+          try {
+            cred = await createUserWithEmailAndPassword(auth, email, pass);
+          } catch (e) {
+            if (e.code === 'auth/email-already-in-use') {
+              // البريد موجود من محاولة سابقة: سجل دخول به مباشرة
+              cred = await signInWithEmailAndPassword(auth, email, pass);
+            } else throw e;
+          }
+          const res = await ensureProfileForAuthUser(cred.user, name);
+          const profile = res.profile || res;
           enterApp(profile);
-          showCodeModal(newCode);
+          if (res.isNew) showCodeModal(profile.code);
         }
       } catch (e) {
         const map = {
@@ -293,7 +312,8 @@
           'auth/user-not-found': 'لا يوجد حساب بهذا البريد.',
           'auth/wrong-password': 'كلمة المرور خاطئة.',
           'auth/invalid-credential': 'البريد أو كلمة المرور خاطئة.',
-          'auth/too-many-requests': 'محاولات كثيرة - جرّب لاحقاً.'
+          'auth/too-many-requests': 'محاولات كثيرة - جرّب لاحقاً.',
+          'permission-denied': 'القواعد تمنع العملية - تأكد من نشر القواعد المفتوحة.'
         };
         $('authErr').textContent = map[e.code] || (e.code + ' : ' + e.message);
         console.error(e);
@@ -405,7 +425,7 @@
       });
     }
 
-    // ===== REQUESTS =====
+    // ===== كل ميزات المحادثات والطلبات والحالات والمكالمات (كما هي) =====
     $('sendRequestBtn').onclick = async () => {
       $('chatErr').style.color = ''; $('chatErr').textContent = '';
       if (!currentUser) return;
@@ -845,11 +865,19 @@
       $('callStatus').textContent = 'تم إنهاء المكالمة.';
     };
 
+    // ===== AUTO LOGIN =====
     onAuthStateChanged(auth, async (u) => {
       if (!u || currentUser) return;
       try {
         const snap = await getDoc(doc(db,'users',u.uid));
         if (snap.exists()) enterApp(snap.data());
+        else {
+          // الحساب موجود في Auth لكن بلا ملف: أنشئه تلقائياً
+          const res = await ensureProfileForAuthUser(u, '');
+          const profile = res.profile || res;
+          enterApp(profile);
+          showCodeModal(profile.code);
+        }
       } catch (e) { console.error('auto-login', e); }
     });
   </script>
