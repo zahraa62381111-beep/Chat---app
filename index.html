@@ -5,74 +5,122 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0b141a" />
   <title>Chat</title>
+  <link rel="manifest" href="manifest.json" />
   <style>
+    :root {
+      --bg: #0b141a; --panel: #111b21; --card: #202c33; --border: #2a3942;
+      --text: #e9edef; --muted: #8696a0; --green: #00a884; --green-dark: #005c4b;
+      --red: #d9534f; --input: #111b21;
+    }
+    body.light {
+      --bg: #f0f2f5; --panel: #ffffff; --card: #ffffff; --border: #e0e0e0;
+      --text: #111b21; --muted: #667781; --green: #008069; --green-dark: #d9fdd3;
+      --red: #d9534f; --input: #f0f2f5;
+    }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    html, body { height: 100%; background: #0b141a; color: #e9edef; overflow: hidden; }
-    .app { display: flex; flex-direction: column; height: 100dvh; max-width: 900px; margin: 0 auto; background: #111b21; }
-    header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px; background: #202c33; border-bottom: 1px solid #2a3942; }
-    .brand { font-weight: 700; font-size: 18px; color: #00a884; }
+    html, body { height: 100%; background: var(--bg); color: var(--text); overflow: hidden; }
+    .app { display: flex; flex-direction: column; height: 100dvh; max-width: 900px; margin: 0 auto; background: var(--panel); }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px; background: var(--card); border-bottom: 1px solid var(--border); }
+    .brand { font-weight: 700; font-size: 18px; color: var(--green); }
     .header-actions { display: flex; align-items: center; gap: 8px; }
-    .badge { font-size: 12px; background: #111b21; padding: 4px 10px; border-radius: 999px; color: #8696a0; white-space: nowrap; max-width: 170px; overflow: hidden; text-overflow: ellipsis; }
-    .logout-btn { width: auto; padding: 5px 10px; font-size: 12px; border-radius: 8px; background: #2a3942; color: #e9edef; display: none; }
+    .badge { font-size: 12px; background: var(--input); padding: 4px 10px; border-radius: 999px; color: var(--muted); white-space: nowrap; max-width: 170px; overflow: hidden; text-overflow: ellipsis; }
+    .icon-btn { width: 36px; height: 36px; border-radius: 50%; background: var(--input); color: var(--text); display: flex; align-items: center; justify-content: center; font-size: 16px; cursor: pointer; border: none; padding: 0; }
+    .logout-btn { width: auto; padding: 5px 10px; font-size: 12px; border-radius: 8px; background: var(--border); color: var(--text); display: none; }
     .screen { flex: 1; display: none; flex-direction: column; overflow: hidden; }
     .screen.active { display: flex; }
-    .auth-box { margin: auto; width: 92%; max-width: 380px; background: #202c33; padding: 24px; border-radius: 16px; display: flex; flex-direction: column; gap: 12px; }
-    input, textarea, button { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #2a3942; background: #111b21; color: #e9edef; font-size: 15px; }
-    button { background: #00a884; color: #0b141a; font-weight: 700; border: none; cursor: pointer; }
+    .auth-box { margin: auto; width: 92%; max-width: 380px; background: var(--card); padding: 24px; border-radius: 16px; display: flex; flex-direction: column; gap: 12px; }
+    input, textarea, button { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--input); color: var(--text); font-size: 15px; }
+    button { background: var(--green); color: #0b141a; font-weight: 700; border: none; cursor: pointer; }
     button:disabled { opacity: .6; cursor: not-allowed; }
-    button.secondary { background: #2a3942; color: #e9edef; }
-    button.danger { background: #d9534f; color: #fff; }
-    .tabs { display: flex; background: #202c33; border-bottom: 1px solid #2a3942; overflow-x: auto; }
-    .tabs button { flex: 1; min-width: 70px; border-radius: 0; background: transparent; color: #8696a0; padding: 12px 4px; font-size: 12px; position: relative; white-space: nowrap; }
-    .tabs button.active { color: #00a884; border-bottom: 2px solid #00a884; }
-    .tab-badge { position: absolute; top: 5px; left: 6px; background: #d9534f; color: #fff; font-size: 10px; min-width: 15px; height: 15px; border-radius: 99px; display: flex; align-items: center; justify-content: center; padding: 0 4px; }
+    button.secondary { background: var(--border); color: var(--text); }
+    button.danger { background: var(--red); color: #fff; }
+    .tabs { display: flex; background: var(--card); border-bottom: 1px solid var(--border); overflow-x: auto; }
+    .tabs button { flex: 1; min-width: 68px; border-radius: 0; background: transparent; color: var(--muted); padding: 12px 4px; font-size: 12px; position: relative; white-space: nowrap; }
+    .tabs button.active { color: var(--green); border-bottom: 2px solid var(--green); }
+    .tab-badge { position: absolute; top: 5px; left: 6px; background: var(--red); color: #fff; font-size: 10px; min-width: 15px; height: 15px; border-radius: 99px; display: flex; align-items: center; justify-content: center; padding: 0 4px; }
     .list { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
-    .card { background: #202c33; padding: 12px 14px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; gap: 8px; }
+    .card { background: var(--card); padding: 12px 14px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; gap: 8px; }
     .card .info { flex: 1; min-width: 0; }
     .card strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .messages { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
-    .msg { max-width: 78%; padding: 10px 14px; border-radius: 12px; background: #202c33; align-self: flex-start; word-break: break-word; }
-    .msg.me { background: #005c4b; align-self: flex-end; }
+    .msg { max-width: 78%; padding: 8px 12px; border-radius: 12px; background: var(--card); align-self: flex-start; word-break: break-word; position: relative; }
+    .msg.me { background: var(--green-dark); align-self: flex-end; }
     .msg img { max-width: 100%; border-radius: 8px; display: block; margin-top: 4px; }
-    .composer { display: flex; gap: 8px; padding: 10px; background: #202c33; border-top: 1px solid #2a3942; }
+    .msg-audio { width: 240px; max-width: 100%; margin-top: 4px; }
+    .msg-time { font-size: 10px; color: var(--muted); margin-top: 4px; text-align: left; }
+    .msg-reply { font-size: 12px; color: var(--muted); border-right: 3px solid var(--green); padding: 4px 8px; margin-bottom: 4px; background: rgba(0,0,0,.15); border-radius: 4px; }
+    .composer { display: flex; gap: 6px; padding: 8px; background: var(--card); border-top: 1px solid var(--border); align-items: center; }
     .composer input { flex: 1; }
-    .composer button { width: auto; padding: 0 18px; }
-    .call-bar { display: none; gap: 8px; padding: 10px; background: #182229; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+    .composer .icon-btn { width: 42px; height: 42px; flex-shrink: 0; }
+    .call-bar { display: none; gap: 8px; padding: 10px; background: var(--panel); align-items: center; justify-content: space-between; flex-wrap: wrap; }
     .call-bar.active { display: flex; }
     video { width: 48%; max-width: 240px; height: 140px; border-radius: 8px; background: #000; object-fit: cover; }
     .status-img { width: 100%; max-height: 240px; object-fit: cover; border-radius: 10px; margin-top: 8px; }
     .err { color: #ff6b6b; font-size: 13px; min-height: 18px; word-break: break-word; }
-    .ok { color: #00a884; font-size: 13px; min-height: 18px; }
-    .incoming-call { display: none; padding: 10px 14px; background: #005c4b; align-items: center; justify-content: space-between; gap: 8px; }
+    .ok { color: var(--green); font-size: 13px; min-height: 18px; }
+    .incoming-call { display: none; padding: 10px 14px; background: var(--green-dark); align-items: center; justify-content: space-between; gap: 8px; }
     .incoming-call.active { display: flex; }
-    .my-code-box { background: #111b21; border: 1px dashed #00a884; border-radius: 12px; padding: 12px; text-align: center; }
-    .my-code-box b { font-size: 22px; letter-spacing: 2px; color: #00a884; }
+    .my-code-box { background: var(--input); border: 1px dashed var(--green); border-radius: 12px; padding: 12px; text-align: center; }
+    .my-code-box b { font-size: 22px; letter-spacing: 2px; color: var(--green); }
     .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.75); display: none; align-items: center; justify-content: center; z-index: 999; padding: 16px; }
     .modal-overlay.active { display: flex; }
-    .modal-box { background: #202c33; width: 100%; max-width: 360px; border-radius: 20px; padding: 26px 22px; text-align: center; display: flex; flex-direction: column; gap: 14px; border: 1px solid #00a884; }
-    .modal-box .big-code { font-size: 40px; font-weight: 800; letter-spacing: 4px; color: #00a884; background: #111b21; padding: 16px 10px; border-radius: 14px; border: 1px dashed #00a884; }
-    .unread-badge { background: #00a884; color: #fff; font-size: 12px; font-weight: 700; min-width: 22px; height: 22px; border-radius: 999px; display: flex; align-items: center; justify-content: center; padding: 0 6px; flex-shrink: 0; }
-    .chat-preview { font-size: 12px; color: #8696a0; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
-    .chat-preview.unread-text { color: #e9edef; font-weight: 700; }
-    .section-title { font-size: 13px; color: #8696a0; padding: 0 4px; margin-top: 4px; }
+    .modal-box { background: var(--card); width: 100%; max-width: 360px; border-radius: 20px; padding: 26px 22px; text-align: center; display: flex; flex-direction: column; gap: 14px; border: 1px solid var(--green); }
+    .modal-box .big-code { font-size: 40px; font-weight: 800; letter-spacing: 4px; color: var(--green); background: var(--input); padding: 16px 10px; border-radius: 14px; border: 1px dashed var(--green); }
+    .unread-badge { background: var(--green); color: #fff; font-size: 12px; font-weight: 700; min-width: 22px; height: 22px; border-radius: 999px; display: flex; align-items: center; justify-content: center; padding: 0 6px; flex-shrink: 0; }
+    .chat-preview { font-size: 12px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
+    .chat-preview.unread-text { color: var(--text); font-weight: 700; }
+    .section-title { font-size: 13px; color: var(--muted); padding: 0 4px; margin-top: 4px; }
     .req-actions { display: flex; gap: 6px; flex-shrink: 0; }
     .req-actions button { width: auto; padding: 6px 12px; font-size: 12px; }
-    .empty-msg { font-size: 13px; color: #8696a0; text-align: center; padding: 16px; }
-    .profile-row { display: flex; gap: 8px; align-items: center; padding: 10px; background: #202c33; border-radius: 12px; }
+    .empty-msg { font-size: 13px; color: var(--muted); text-align: center; padding: 16px; }
+    .profile-row { display: flex; gap: 8px; align-items: center; padding: 10px; background: var(--card); border-radius: 12px; }
     .profile-row input { flex: 1; }
     .profile-row button { width: auto; padding: 10px 14px; }
-    .blocked-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: #202c33; border-radius: 12px; }
-    .hint { font-size: 12px; color: #8696a0; text-align: center; line-height: 1.6; }
-    .auth-toggle { display: flex; gap: 6px; background: #111b21; padding: 4px; border-radius: 10px; }
-    .auth-toggle button { flex: 1; padding: 8px; font-size: 13px; border-radius: 8px; background: transparent; color: #8696a0; }
-    .auth-toggle button.active { background: #00a884; color: #0b141a; }
+    .blocked-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: var(--card); border-radius: 12px; }
+    .hint { font-size: 12px; color: var(--muted); text-align: center; line-height: 1.6; }
+    .auth-toggle { display: flex; gap: 6px; background: var(--input); padding: 4px; border-radius: 10px; }
+    .auth-toggle button { flex: 1; padding: 8px; font-size: 13px; border-radius: 8px; background: transparent; color: var(--muted); }
+    .auth-toggle button.active { background: var(--green); color: #0b141a; }
+    .pass-wrap { position: relative; }
+    .pass-wrap .toggle-eye { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); background: transparent; width: auto; padding: 4px 8px; color: var(--muted); font-size: 16px; }
+    .avatar { width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #fff; flex-shrink: 0; font-size: 18px; }
+    .avatar.sm { width: 34px; height: 34px; font-size: 14px; }
+    .chat-header-avatar { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+    .typing-indicator { font-size: 12px; color: var(--green); font-style: italic; padding: 4px 14px; min-height: 20px; }
+    .msg-actions { position: absolute; top: 4px; left: 4px; display: none; gap: 4px; }
+    .msg:hover .msg-actions { display: flex; }
+    .msg-actions button { width: auto; padding: 2px 6px; font-size: 11px; background: rgba(0,0,0,.5); color: #fff; border-radius: 6px; }
+    .emoji-picker { position: absolute; bottom: 60px; right: 10px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 8px; display: none; grid-template-columns: repeat(8, 1fr); gap: 4px; max-width: 280px; z-index: 50; }
+    .emoji-picker.active { display: grid; }
+    .emoji-picker span { cursor: pointer; font-size: 20px; text-align: center; padding: 4px; border-radius: 6px; }
+    .emoji-picker span:hover { background: var(--border); }
+    .reply-preview { background: var(--input); border-right: 3px solid var(--green); padding: 6px 10px; border-radius: 8px; margin: 0 8px; font-size: 12px; color: var(--muted); display: none; align-items: center; justify-content: space-between; }
+    .reply-preview.active { display: flex; }
+    .reply-preview button { width: auto; padding: 4px 8px; font-size: 11px; background: transparent; color: var(--muted); }
+    .status-card-actions { display: flex; justify-content: flex-end; margin-top: 8px; }
+    .status-card-actions button { width: auto; padding: 4px 10px; font-size: 11px; }
+    .pin-lock { position: fixed; inset: 0; background: var(--bg); z-index: 9999; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 14px; padding: 24px; }
+    .pin-lock.active { display: flex; }
+    .pin-lock input { max-width: 240px; text-align: center; font-size: 20px; letter-spacing: 8px; }
+    .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--card); color: var(--text); padding: 10px 20px; border-radius: 10px; border: 1px solid var(--border); font-size: 13px; z-index: 1000; opacity: 0; transition: opacity .3s; pointer-events: none; }
+    .toast.show { opacity: 1; }
+    .search-bar { padding: 8px 12px; }
+    .search-bar input { width: 100%; }
+    .sound-toggle { width: auto; padding: 6px 12px; font-size: 12px; }
   </style>
 </head>
 <body>
+  <div class="pin-lock" id="pinLock">
+    <h3>🔒 أدخل رمز PIN</h3>
+    <input id="pinInput" type="password" maxlength="6" inputmode="numeric" placeholder="••••" />
+    <button id="pinUnlockBtn">فتح</button>
+    <div class="err" id="pinErr"></div>
+  </div>
   <div class="app">
     <header>
       <div class="brand">Chat</div>
       <div class="header-actions">
+        <button class="icon-btn" id="themeToggleBtn" title="الوضع الفاتح/الليلي">🌙</button>
         <div class="badge" id="meBadge">غير مسجل</div>
         <button class="logout-btn" id="logoutBtn" type="button">خروج</button>
       </div>
@@ -92,8 +140,12 @@
         </div>
         <input id="nameInput" type="text" placeholder="الاسم الفريد (مثال: ahmad)" autocomplete="username" style="display:none;" />
         <input id="emailInput" type="email" placeholder="البريد الإلكتروني" autocomplete="email" />
-        <input id="passInput" type="password" placeholder="كلمة المرور (6 أحرف على الأقل)" autocomplete="current-password" />
+        <div class="pass-wrap">
+          <input id="passInput" type="password" placeholder="كلمة المرور (6 أحرف على الأقل)" autocomplete="current-password" />
+          <button type="button" class="toggle-eye" id="togglePassBtn">👁️</button>
+        </div>
         <button id="authBtn" type="button">دخول</button>
+        <button id="forgotPassBtn" type="button" class="secondary" style="font-size:13px; padding:8px;">نسيت كلمة المرور؟</button>
         <div class="err" id="authErr"></div>
         <div class="ok" id="authOk"></div>
         <div class="hint">سجّل بالبريد الإلكتروني وكلمة المرور<br>بعد التسجيل يطلعلك كود فريد خاص فيك</div>
@@ -110,13 +162,19 @@
       <div class="screen active" id="chatsTab">
         <div style="padding:10px; display:flex; flex-direction:column; gap:8px;">
           <div class="my-code-box">
-            <div style="font-size:12px; color:#8696a0;">كودك الخاص — أعطيه للي بدو يحكي معك</div>
+            <div style="font-size:12px; color:var(--muted);">كودك الخاص — أعطيه للي بدو يحكي معك</div>
             <b id="myCodeText">---</b>
-            <div><button id="copyCodeBtn" type="button" class="secondary" style="width:auto; padding:6px 14px; margin-top:6px;">نسخ الكود</button></div>
+            <div style="display:flex; gap:6px; justify-content:center; margin-top:6px;">
+              <button id="copyCodeBtn" type="button" class="secondary" style="width:auto; padding:6px 14px;">نسخ</button>
+              <button id="shareCodeBtn" type="button" class="secondary" style="width:auto; padding:6px 14px;">مشاركة</button>
+            </div>
           </div>
           <div style="display:flex; gap:8px;">
             <input id="targetCodeInput" placeholder="اكتب كود الشخص - مثال ABC123" />
-            <button id="sendRequestBtn" type="button" style="width:auto; padding:0 16px;">طلب مراسلة</button>
+            <button id="sendRequestBtn" type="button" style="width:auto; padding:0 16px;">طلب</button>
+          </div>
+          <div class="search-bar">
+            <input id="chatSearchInput" placeholder="🔍 بحث في المحادثات..." />
           </div>
         </div>
         <div class="err" id="chatErr" style="padding:0 12px;"></div>
@@ -154,6 +212,13 @@
       </div>
       <div class="screen" id="profileTab">
         <div style="padding:12px; display:flex; flex-direction:column; gap:10px;">
+          <div class="profile-row">
+            <div class="avatar" id="myAvatar" style="background:#00a884;">A</div>
+            <div style="flex:1;">
+              <strong id="profileName">---</strong>
+              <div style="font-size:12px; color:var(--muted);" id="profileEmail">---</div>
+            </div>
+          </div>
           <div class="section-title">تغيير الكود</div>
           <div class="profile-row">
             <input id="newCodeInput" placeholder="كود جديد - مثال ABC123" maxlength="6" />
@@ -161,42 +226,73 @@
           </div>
           <div class="err" id="profileErr"></div>
           <div class="ok" id="profileOk"></div>
+          <div class="section-title">تغيير كلمة المرور</div>
+          <div class="profile-row">
+            <input id="newPassInput" type="password" placeholder="كلمة مرور جديدة (6+)" />
+            <button id="changePassBtn" type="button">تغيير</button>
+          </div>
           <div class="section-title">الحظر</div>
           <div class="profile-row">
             <input id="blockCodeInput" placeholder="كود الشخص اللي بدك تحظرو" maxlength="6" />
             <button id="blockBtn" type="button" class="danger">حظر</button>
           </div>
           <div class="list" id="blockedList" style="padding:0;"></div>
+          <div class="section-title">قفل التطبيق</div>
+          <div class="profile-row">
+            <input id="pinSetupInput" type="password" maxlength="6" inputmode="numeric" placeholder="رمز PIN (4-6 أرقام) - اتركه فارغاً لإلغاء القفل" />
+            <button id="pinSetupBtn" type="button">حفظ</button>
+          </div>
+          <div class="section-title">إشعارات وصوت</div>
+          <div class="profile-row">
+            <button id="soundToggleBtn" type="button" class="secondary sound-toggle">🔔 الصوت: مفعل</button>
+            <button id="notifToggleBtn" type="button" class="secondary sound-toggle">📳 الاهتزاز: مفعل</button>
+          </div>
+          <button id="deleteAccountBtn" type="button" class="danger">حذف الحساب نهائياً</button>
         </div>
       </div>
     </section>
     <section class="screen" id="chatRoomScreen">
-      <div style="padding:10px; background:#202c33; display:flex; gap:8px; align-items:center;">
-        <button id="backToMainBtn" type="button" class="secondary" style="width:auto; padding:8px 14px;">رجوع</button>
-        <strong id="chatPeerTitle" style="flex:1;">محادثة</strong>
-        <button id="blockPeerBtn" type="button" class="danger" style="width:auto; padding:6px 10px; font-size:12px;">حظر</button>
+      <div style="padding:10px; background:var(--card); display:flex; gap:8px; align-items:center;">
+        <button id="backToMainBtn" type="button" class="secondary" style="width:auto; padding:8px 12px;">رجوع</button>
+        <div class="chat-header-avatar">
+          <div class="avatar sm" id="chatPeerAvatar" style="background:#3498db;">?</div>
+          <strong id="chatPeerTitle" style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">محادثة</strong>
+        </div>
+        <button id="mutePeerBtn" type="button" class="secondary" style="width:auto; padding:6px 8px; font-size:11px;">🔕</button>
+        <button id="blockPeerBtn" type="button" class="danger" style="width:auto; padding:6px 10px; font-size:11px;">حظر</button>
       </div>
+      <div class="typing-indicator" id="typingIndicator"></div>
       <div class="messages" id="messagesBox"></div>
+      <div class="reply-preview" id="replyPreview">
+        <span id="replyPreviewText"></span>
+        <button type="button" id="cancelReplyBtn">✕</button>
+      </div>
+      <div class="emoji-picker" id="emojiPicker"></div>
       <form class="composer" id="msgForm">
+        <button type="button" class="icon-btn" id="emojiBtn">😀</button>
+        <button type="button" class="icon-btn" id="imgBtn">📷</button>
+        <button type="button" class="icon-btn" id="voiceBtn">🎙️</button>
         <input id="msgInput" placeholder="اكتب رسالة..." autocomplete="off" />
-        <button type="submit" id="sendMsgBtn">إرسال</button>
+        <button type="submit" id="sendMsgBtn" style="width:auto; padding:0 14px;">إرسال</button>
       </form>
+      <input type="file" id="chatImgInput" accept="image/*" style="display:none;" />
     </section>
   </div>
   <div class="modal-overlay" id="codeModal">
     <div class="modal-box">
       <div style="font-size:40px;">🎉</div>
       <h3>تم إنشاء حسابك!</h3>
-      <div style="font-size:14px; color:#8696a0; line-height:1.6;">هذا كودك الخاص — احفظه وأعطيه لأي حدا بدو يحكي معك</div>
+      <div style="font-size:14px; color:var(--muted); line-height:1.6;">هذا كودك الخاص — احفظه وأعطيه لأي حدا بدو يحكي معك</div>
       <div class="big-code" id="newCodeText">---</div>
       <button id="copyNewCodeBtn" type="button" class="secondary">نسخ الكود</button>
       <button id="closeCodeModalBtn" type="button">تمام ✅</button>
     </div>
   </div>
+  <div class="toast" id="toast"></div>
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
-    import { getAuth, onAuthStateChanged, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-    import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, addDoc, query, orderBy, onSnapshot, where, writeBatch, updateDoc, increment, serverTimestamp, arrayUnion, arrayRemove, limit } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+    import { getAuth, onAuthStateChanged, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, updatePassword, deleteUser, EmailAuthProvider, reauthenticateWithCredential } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+    import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, addDoc, query, orderBy, onSnapshot, where, writeBatch, updateDoc, increment, serverTimestamp, arrayUnion, arrayRemove, limit, getDocs } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
     const firebaseConfig = { apiKey: "AIzaSyC4xf2Zux1y7igHWoVMGr1D1sqBk1dODR0", authDomain: "chat-b7d29.firebaseapp.com", databaseURL: "https://chat-b7d29-default-rtdb.firebaseio.com", projectId: "chat-b7d29", storageBucket: "chat-b7d29.firebasestorage.app", messagingSenderId: "180533047807", appId: "1:180533047807:web:c188d6b51b04b9fa5077ca", measurementId: "G-2XX7EVMDN0" };
     const app = initializeApp(firebaseConfig);
@@ -207,15 +303,22 @@
     const CALL_TIMEOUT_MS = 30000;
     const MAX_IMG_SIZE = 500 * 1024;
     const CODE_REGEX = /^[A-Z]{3}\d{3}$/;
+    const COLORS = ['#00a884','#3498db','#9b59b6','#e67e22','#e74c3c','#1abc9c','#f39c12','#2c3e50'];
 
     let currentUser = null;
     let activeChatId = null, activePeerUid = null, activePeerName = '', activePeerCode = '';
-    let unsubMsgs, unsubStatuses, unsubIncomingCalls, unsubCallDoc, unsubRemoteCandidates, unsubMyChats, unsubIncomingReqs, unsubOutgoingReqs, unsubMyUserDoc;
+    let unsubMsgs, unsubStatuses, unsubIncomingCalls, unsubCallDoc, unsubRemoteCandidates, unsubMyChats, unsubIncomingReqs, unsubOutgoingReqs, unsubMyUserDoc, unsubTypingDoc;
     let pc = null, localStream = null, activeCallId = null, pendingIncomingCall = null, callTimeout = null;
     let pendingCandidates = [];
     let lastMsgCount = 0, myBlocked = new Set();
     let isSendingMsg = false;
     let authMode = 'login';
+    let replyTo = null;
+    let typingTimeout = null;
+    let mediaRecorder = null, recordedChunks = [];
+    let soundEnabled = true, vibrationEnabled = true;
+    let mutedChats = new Set(JSON.parse(localStorage.getItem('muted_chats') || '[]'));
+    let pinCode = localStorage.getItem('pin_code') || '';
 
     const $ = (id) => document.getElementById(id);
     const isValidCode = (c) => CODE_REGEX.test(String(c || ''));
@@ -223,6 +326,24 @@
     const displayName = (name, code) => code ? `${name} (${code})` : name;
     const showScreen = (id) => { document.querySelectorAll('.app > .screen').forEach(s => s.classList.remove('active')); $(id).classList.add('active'); };
     const switchTab = (tabId) => { document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId)); document.querySelectorAll('#mainScreen > .screen').forEach(s => s.classList.toggle('active', s.id === tabId)); };
+    const colorFor = (uid) => COLORS[Math.abs(String(uid).split('').reduce((a,c)=>a+c.charCodeAt(0),0)) % COLORS.length];
+    const initial = (name) => (name || '?').trim().charAt(0).toUpperCase();
+    const toast = (msg) => { const t = $('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'), 2500); };
+    const fmtTime = (ts) => { if (!ts) return ''; const d = ts.toDate ? ts.toDate() : new Date(ts); return d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }); };
+
+    // ===== ثيم فاتح/ليلي =====
+    if (localStorage.getItem('theme') === 'light') document.body.classList.add('light');
+    $('themeToggleBtn').onclick = () => {
+      document.body.classList.toggle('light');
+      localStorage.setItem('theme', document.body.classList.contains('light') ? 'light' : 'dark');
+    };
+
+    // ===== تشغيل/إيقاف كلمة المرور =====
+    $('togglePassBtn').onclick = () => {
+      const p = $('passInput');
+      p.type = p.type === 'password' ? 'text' : 'password';
+      $('togglePassBtn').textContent = p.type === 'password' ? '👁️' : '🙈';
+    };
 
     function randomInt(max) { const b = new Uint32Array(1); crypto.getRandomValues(b); return b[0] % max; }
     function generateCode() { const L = 'ABCDEFGHJKLMNPQRSTUVWXYZ', D = '0123456789'; let s = ''; for (let i=0;i<3;i++) s += L[randomInt(L.length)]; for (let i=0;i<3;i++) s += D[randomInt(D.length)]; return s; }
@@ -235,12 +356,14 @@
     $('copyNewCodeBtn').onclick = async () => { const c = $('newCodeText').textContent; try { await navigator.clipboard.writeText(c); $('copyNewCodeBtn').textContent = 'تم النسخ ✓'; } catch { prompt('انسخ كودك:', c); } };
     $('codeModal').onclick = (e) => { if (e.target.id === 'codeModal') hideCodeModal(); };
 
+    // ===== AUTH TABS =====
     $('tabLoginBtn').onclick = () => {
       authMode = 'login';
       $('tabLoginBtn').classList.add('active'); $('tabSignupBtn').classList.remove('active');
       $('nameInput').style.display = 'none';
       $('authBtn').textContent = 'دخول';
       $('authErr').textContent = ''; $('authOk').textContent = '';
+      $('forgotPassBtn').style.display = 'block';
     };
     $('tabSignupBtn').onclick = () => {
       authMode = 'signup';
@@ -248,20 +371,28 @@
       $('nameInput').style.display = 'block';
       $('authBtn').textContent = 'إنشاء حساب';
       $('authErr').textContent = ''; $('authOk').textContent = '';
+      $('forgotPassBtn').style.display = 'none';
     };
 
-    // ===== دالة الإنقاذ الذكية للتسجيل =====
+    // ===== نسيت كلمة المرور =====
+    $('forgotPassBtn').onclick = async () => {
+      const email = $('emailInput').value.trim().toLowerCase();
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { $('authErr').textContent = 'أدخل بريدك أولاً في خانة البريد.'; return; }
+      try {
+        await sendPasswordResetEmail(auth, email);
+        $('authOk').textContent = '✅ تم إرسال رابط استرجاع إلى بريدك.';
+        $('authErr').textContent = '';
+      } catch (e) { $('authErr').textContent = 'خطأ: ' + (e.code || e.message); }
+    };
+
     async function ensureProfileForAuthUser(authUser, nameInputValue) {
-      // 1. هل الملف موجود في Firestore؟
       const existing = await getDoc(doc(db,'users',authUser.uid));
       if (existing.exists()) return existing.data();
-
-      // 2. غير موجود: أنشئ ملفاً جديداً (حالة محاولة سابقة فاشلة)
       let name = (nameInputValue || '').replace(/\s+/g,' ').trim();
       if (name.length < 3) name = (authUser.email || 'user').split('@')[0];
       const nameKey = normalizeName(name) + '_' + authUser.uid.slice(0,4);
       const newCode = await generateUniqueCode();
-      const profile = { uid: authUser.uid, code: newCode, name, nameLower: nameKey, email: authUser.email || '', blocked: [], createdAt: serverTimestamp() };
+      const profile = { uid: authUser.uid, code: newCode, name, nameLower: nameKey, email: authUser.email || '', blocked: [], color: colorFor(authUser.uid), createdAt: serverTimestamp() };
       const batch = writeBatch(db);
       batch.set(doc(db,'codes',newCode), { uid: authUser.uid, code: newCode, name });
       batch.set(doc(db,'usernames',nameKey), { uid: authUser.uid });
@@ -281,7 +412,6 @@
         if (authMode === 'login') {
           btn.textContent = 'جاري الدخول...';
           const cred = await signInWithEmailAndPassword(auth, email, pass);
-          // إنقاذ تلقائي إذا كان الحساب موجوداً في Auth بدون ملف Firestore
           const res = await ensureProfileForAuthUser(cred.user, '');
           const profile = res.profile || res;
           enterApp(profile);
@@ -291,13 +421,10 @@
           const name = $('nameInput').value.replace(/\s+/g,' ').trim();
           if (name.length < 3) { $('authErr').textContent = 'أدخل اسم فريد (3 أحرف على الأقل).'; return; }
           let cred;
-          try {
-            cred = await createUserWithEmailAndPassword(auth, email, pass);
-          } catch (e) {
-            if (e.code === 'auth/email-already-in-use') {
-              // البريد موجود من محاولة سابقة: سجل دخول به مباشرة
-              cred = await signInWithEmailAndPassword(auth, email, pass);
-            } else throw e;
+          try { cred = await createUserWithEmailAndPassword(auth, email, pass); }
+          catch (e) {
+            if (e.code === 'auth/email-already-in-use') cred = await signInWithEmailAndPassword(auth, email, pass);
+            else throw e;
           }
           const res = await ensureProfileForAuthUser(cred.user, name);
           const profile = res.profile || res;
@@ -339,8 +466,17 @@
 
     $('copyCodeBtn').onclick = async () => {
       if (!currentUser?.code) return;
-      try { await navigator.clipboard.writeText(currentUser.code); $('copyCodeBtn').textContent = 'تم النسخ ✓'; setTimeout(()=>$('copyCodeBtn').textContent='نسخ الكود',1500); }
+      try { await navigator.clipboard.writeText(currentUser.code); $('copyCodeBtn').textContent = 'تم ✓'; setTimeout(()=>$('copyCodeBtn').textContent='نسخ',1500); }
       catch { prompt('انسخ كودك:', currentUser.code); }
+    };
+
+    $('shareCodeBtn').onclick = async () => {
+      if (!currentUser?.code) return;
+      const text = `كودي على Chat: ${currentUser.code} — راسلني!`;
+      try {
+        if (navigator.share) await navigator.share({ title: 'Chat', text });
+        else { await navigator.clipboard.writeText(text); toast('تم النسخ ✓'); }
+      } catch {}
     };
 
     function enterApp(user) {
@@ -349,6 +485,10 @@
       myBlocked = new Set(user.blocked || []);
       $('meBadge').textContent = displayName(user.name, user.code);
       $('myCodeText').textContent = user.code;
+      $('profileName').textContent = user.name;
+      $('profileEmail').textContent = user.email || '—';
+      $('myAvatar').textContent = initial(user.name);
+      $('myAvatar').style.background = user.color || colorFor(user.uid);
       $('logoutBtn').style.display = 'inline-block';
       showScreen('mainScreen');
       switchTab('chatsTab');
@@ -359,8 +499,33 @@
       loadIncomingRequests();
       loadOutgoingRequests();
       renderBlocked();
+      setupPinLock();
     }
 
+    // ===== قفل PIN =====
+    function setupPinLock() {
+      pinCode = localStorage.getItem('pin_code') || '';
+      if (pinCode && $('pinLock') && !sessionStorage.getItem('pin_unlocked')) {
+        $('pinLock').classList.add('active');
+      }
+    }
+    $('pinUnlockBtn').onclick = () => {
+      if ($('pinInput').value === pinCode) {
+        sessionStorage.setItem('pin_unlocked','1');
+        $('pinLock').classList.remove('active');
+        $('pinInput').value = '';
+        $('pinErr').textContent = '';
+      } else { $('pinErr').textContent = 'رمز خاطئ'; }
+    };
+    $('pinSetupBtn').onclick = () => {
+      const v = $('pinSetupInput').value.trim();
+      if (v === '') { localStorage.removeItem('pin_code'); pinCode = ''; toast('تم إلغاء القفل'); return; }
+      if (!/^\d{4,6}$/.test(v)) { $('profileErr').textContent = 'رمز PIN 4-6 أرقام.'; return; }
+      localStorage.setItem('pin_code', v); pinCode = v; $('pinSetupInput').value = '';
+      $('profileOk').textContent = 'تم حفظ رمز PIN ✓'; setTimeout(()=>$('profileOk').textContent='',2000);
+    };
+
+    // ===== استمع لملف المستخدم الحي =====
     function listenMyUserDoc() {
       if (unsubMyUserDoc) unsubMyUserDoc();
       unsubMyUserDoc = onSnapshot(doc(db,'users',currentUser.uid), (snap) => {
@@ -369,8 +534,12 @@
         myBlocked = new Set(data.blocked || []);
         currentUser.code = data.code || currentUser.code;
         currentUser.name = data.name || currentUser.name;
+        currentUser.color = data.color || currentUser.color;
         $('myCodeText').textContent = currentUser.code;
         $('meBadge').textContent = displayName(currentUser.name, currentUser.code);
+        $('profileName').textContent = currentUser.name;
+        $('myAvatar').textContent = initial(currentUser.name);
+        $('myAvatar').style.background = currentUser.color || colorFor(currentUser.uid);
         renderBlocked();
       });
     }
@@ -378,9 +547,9 @@
     document.querySelectorAll('.tabs button').forEach(btn => btn.onclick = () => switchTab(btn.dataset.tab));
 
     function cleanupListeners() {
-      [unsubMsgs, unsubStatuses, unsubIncomingCalls, unsubCallDoc, unsubRemoteCandidates, unsubMyChats, unsubIncomingReqs, unsubOutgoingReqs, unsubMyUserDoc]
+      [unsubMsgs, unsubStatuses, unsubIncomingCalls, unsubCallDoc, unsubRemoteCandidates, unsubMyChats, unsubIncomingReqs, unsubOutgoingReqs, unsubMyUserDoc, unsubTypingDoc]
         .forEach(fn => fn && fn());
-      unsubMsgs = unsubStatuses = unsubIncomingCalls = unsubCallDoc = unsubRemoteCandidates = unsubMyChats = unsubIncomingReqs = unsubOutgoingReqs = unsubMyUserDoc = null;
+      unsubMsgs = unsubStatuses = unsubIncomingCalls = unsubCallDoc = unsubRemoteCandidates = unsubMyChats = unsubIncomingReqs = unsubOutgoingReqs = unsubMyUserDoc = unsubTypingDoc = null;
     }
 
     async function cleanupCall(clearRemote = false) {
@@ -425,7 +594,7 @@
       });
     }
 
-    // ===== كل ميزات المحادثات والطلبات والحالات والمكالمات (كما هي) =====
+    // ===== REQUESTS =====
     $('sendRequestBtn').onclick = async () => {
       $('chatErr').style.color = ''; $('chatErr').textContent = '';
       if (!currentUser) return;
@@ -453,7 +622,7 @@
         }
         await setDoc(doc(db,'chatRequests',reqId), { id: reqId, from: currentUser.uid, fromCode: currentUser.code, fromName: currentUser.name, to: peerUid, toCode: code, toName: peer.name || code, status: 'pending', createdAt: serverTimestamp() });
         $('targetCodeInput').value = '';
-        $('chatErr').style.color = '#00a884';
+        $('chatErr').style.color = 'var(--green)';
         $('chatErr').textContent = 'تم إرسال الطلب ✓ بانتظار الموافقة.';
         setTimeout(()=>{ $('chatErr').textContent=''; $('chatErr').style.color=''; }, 3000);
       } catch (e) { console.error(e); $('chatErr').textContent = 'خطأ: ' + (e.code || e.message); }
@@ -470,7 +639,7 @@
           const el = document.createElement('div'); el.className = 'card';
           const info = document.createElement('div'); info.className = 'info';
           const strong = document.createElement('strong'); strong.textContent = displayName(r.fromName, r.fromCode);
-          const sub = document.createElement('div'); sub.style.cssText = 'font-size:12px;color:#8696a0;'; sub.textContent = 'طلب مراسلة جديد';
+          const sub = document.createElement('div'); sub.style.cssText = 'font-size:12px;color:var(--muted);'; sub.textContent = 'طلب مراسلة جديد';
           info.append(strong, sub);
           const actions = document.createElement('div'); actions.className = 'req-actions';
           const accept = document.createElement('button'); accept.textContent = 'قبول';
@@ -516,7 +685,7 @@
           const el = document.createElement('div'); el.className = 'card'; el.style.cursor = 'default';
           const info = document.createElement('div'); info.className = 'info';
           const strong = document.createElement('strong'); strong.textContent = displayName(r.toName, r.toCode);
-          const sub = document.createElement('div'); sub.style.cssText = 'font-size:12px;color:#8696a0;'; sub.textContent = 'بانتظار الموافقة';
+          const sub = document.createElement('div'); sub.style.cssText = 'font-size:12px;color:var(--muted);'; sub.textContent = 'بانتظار الموافقة';
           info.append(strong, sub);
           const cancel = document.createElement('button'); cancel.className = 'danger'; cancel.textContent = 'إلغاء';
           cancel.style.cssText = 'width:auto;padding:6px 12px;font-size:12px;';
@@ -527,38 +696,62 @@
       }, (err) => console.error('outgoingReqs', err));
     }
 
+    // ===== CHATS LIST =====
+    let allChatsCache = [];
+    function renderChatsList(filterText = '') {
+      const list = $('myChatsList'); list.innerHTML = '';
+      const q = filterText.trim().toLowerCase();
+      const filtered = q ? allChatsCache.filter(c => (c.peerName || '').toLowerCase().includes(q) || (c.lastMessage || '').toLowerCase().includes(q)) : allChatsCache;
+      if (filtered.length === 0) { const d = document.createElement('div'); d.className = 'empty-msg'; d.textContent = q ? 'لا نتائج' : 'لسا ما عندك محادثات. اطلب مراسلة حدا بالكود.'; list.appendChild(d); return; }
+      filtered.forEach(c => {
+        const el = document.createElement('div'); el.className = 'card';
+        const av = document.createElement('div'); av.className = 'avatar sm'; av.textContent = initial(c.peerName); av.style.background = c.peerColor;
+        const info = document.createElement('div'); info.className = 'info';
+        const strong = document.createElement('strong'); strong.textContent = displayName(c.peerName, c.peerCode);
+        const prev = document.createElement('div');
+        prev.className = 'chat-preview' + (c.unread > 0 ? ' unread-text' : '');
+        prev.textContent = c.lastMessage ? ((c.lastSender === currentUser.uid ? 'أنت: ' : '') + c.lastMessage) : 'محادثة جديدة';
+        info.append(strong, prev);
+        el.append(av, info);
+        if (c.unread > 0) { const b = document.createElement('span'); b.className = 'unread-badge'; b.textContent = c.unread > 99 ? '99+' : c.unread; el.appendChild(b); }
+        el.onclick = () => openChat(c.peerUid, c.peerName, c.peerCode, c.peerColor);
+        list.appendChild(el);
+      });
+    }
+
     function loadMyChats() {
       if (unsubMyChats) unsubMyChats();
       const q = query(collection(db,'chats'), where('participants','array-contains',currentUser.uid), orderBy('lastMessageAt','desc'));
       unsubMyChats = onSnapshot(q, (snap) => {
-        const list = $('myChatsList'); list.innerHTML = '';
-        if (snap.empty) { const d = document.createElement('div'); d.className = 'empty-msg'; d.textContent = 'لسا ما عندك محادثات. اطلب مراسلة حدا بالكود.'; list.appendChild(d); return; }
+        allChatsCache = [];
         snap.forEach(d => {
           const c = d.data();
           const peerUid = (c.participants || []).find(x => x !== currentUser.uid) || '';
-          const peerName = (c.names && c.names[peerUid]) || 'مستخدم';
-          const peerCode = (c.codes && c.codes[peerUid]) || '';
-          const unread = (c.unread && c.unread[currentUser.uid]) || 0;
-          const el = document.createElement('div'); el.className = 'card';
-          const info = document.createElement('div'); info.className = 'info';
-          const strong = document.createElement('strong'); strong.textContent = displayName(peerName, peerCode);
-          const prev = document.createElement('div');
-          prev.className = 'chat-preview' + (unread > 0 ? ' unread-text' : '');
-          prev.textContent = c.lastMessage ? ((c.lastSender === currentUser.uid ? 'أنت: ' : '') + c.lastMessage) : 'محادثة جديدة';
-          info.append(strong, prev); el.appendChild(info);
-          if (unread > 0) { const b = document.createElement('span'); b.className = 'unread-badge'; b.textContent = unread > 99 ? '99+' : unread; el.appendChild(b); }
-          el.onclick = () => openChat(peerUid, peerName, peerCode);
-          list.appendChild(el);
+          allChatsCache.push({
+            peerUid,
+            peerName: (c.names && c.names[peerUid]) || 'مستخدم',
+            peerCode: (c.codes && c.codes[peerUid]) || '',
+            peerColor: colorFor(peerUid),
+            unread: (c.unread && c.unread[currentUser.uid]) || 0,
+            lastMessage: c.lastMessage || '',
+            lastSender: c.lastSender || ''
+          });
         });
+        renderChatsList($('chatSearchInput').value);
       }, (err) => console.error('myChats', err));
     }
+    $('chatSearchInput').oninput = (e) => renderChatsList(e.target.value);
 
-    async function openChat(peerUid, peerName, peerCode = '') {
+    // ===== OPEN CHAT =====
+    async function openChat(peerUid, peerName, peerCode = '', peerColor = '') {
       if (myBlocked.has(peerUid)) { alert('انت حاظر هذا المستخدم.'); return; }
       activeChatId = chatIdFor(currentUser.uid, peerUid);
       activePeerUid = peerUid; activePeerName = peerName; activePeerCode = peerCode;
-      lastMsgCount = 0;
+      lastMsgCount = 0; replyTo = null;
+      $('replyPreview').classList.remove('active');
       $('chatPeerTitle').textContent = displayName(peerName, peerCode);
+      $('chatPeerAvatar').textContent = initial(peerName);
+      $('chatPeerAvatar').style.background = peerColor || colorFor(peerUid);
       showScreen('chatRoomScreen');
       try {
         const chatRef = doc(db,'chats',activeChatId);
@@ -570,13 +763,26 @@
       unsubMsgs = onSnapshot(q, (snap) => {
         const box = $('messagesBox'); box.innerHTML = '';
         snap.forEach(d => {
-          const m = d.data();
+          const m = d.data(); const mid = d.id;
           const div = document.createElement('div');
           div.className = 'msg' + (m.sender === currentUser.uid ? ' me' : '');
+          if (m.replyTo) { const rp = document.createElement('div'); rp.className = 'msg-reply'; rp.textContent = m.replyTo; div.appendChild(rp); }
           if (m.imgData && typeof m.imgData === 'string' && m.imgData.startsWith('data:image/')) {
             const img = document.createElement('img'); img.src = m.imgData; div.appendChild(img);
           }
+          if (m.audioData) { const au = document.createElement('audio'); au.className='msg-audio'; au.controls = true; au.src = m.audioData; div.appendChild(au); }
           if (m.text) { const t = document.createElement('div'); t.textContent = m.text; div.appendChild(t); }
+          const tm = document.createElement('div'); tm.className = 'msg-time'; tm.textContent = fmtTime(m.createdAt) + (m.sender === currentUser.uid ? ' ✓✓' : ''); div.appendChild(tm);
+          const acts = document.createElement('div'); acts.className = 'msg-actions';
+          const rep = document.createElement('button'); rep.textContent = '↩'; rep.title='رد';
+          rep.onclick = (ev) => { ev.stopPropagation(); replyTo = { id: mid, text: m.text || (m.imgData ? '[صورة]' : m.audioData ? '[صوت]' : '') }; $('replyPreviewText').textContent = 'رد على: ' + (m.text || '[وسائط]').slice(0,50); $('replyPreview').classList.add('active'); $('msgInput').focus(); };
+          acts.appendChild(rep);
+          if (m.sender === currentUser.uid) {
+            const del = document.createElement('button'); del.textContent = '🗑'; del.title='حذف';
+            del.onclick = async (ev) => { ev.stopPropagation(); if (!confirm('حذف الرسالة؟')) return; try { await deleteDoc(doc(db,'chats',activeChatId,'messages',mid)); } catch {} };
+            acts.appendChild(del);
+          }
+          div.appendChild(acts);
           box.appendChild(div);
         });
         box.scrollTop = box.scrollHeight;
@@ -585,23 +791,76 @@
           const msgs = snap.docs; const lastMsg = msgs[msgs.length-1]?.data();
           if (lastMsg && lastMsg.sender !== currentUser.uid) {
             updateDoc(doc(db,'chats',activeChatId), { ['unread.'+currentUser.uid]: 0 }).catch(()=>{});
+            if (!mutedChats.has(activeChatId)) {
+              if (soundEnabled) playDing();
+              if (vibrationEnabled && navigator.vibrate) navigator.vibrate(150);
+            }
           }
+        }
+      });
+      // typing listener
+      if (unsubTypingDoc) unsubTypingDoc();
+      unsubTypingDoc = onSnapshot(doc(db,'chats',activeChatId), (snap) => {
+        const d = snap.data();
+        if (d && d.typing && d.typing[currentUser.uid]) {
+          // peer is typing? note we store as typing[uid] for currentUser only if peer typed
         }
       });
     }
 
+    function playDing() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = ctx.createOscillator(); const g = ctx.createGain();
+        o.connect(g); g.connect(ctx.destination); o.type = 'sine'; o.frequency.value = 880;
+        g.gain.value = 0.05; o.start(); setTimeout(()=>{o.stop(); ctx.close();}, 150);
+      } catch {}
+    }
+
+    $('cancelReplyBtn').onclick = () => { replyTo = null; $('replyPreview').classList.remove('active'); };
+
     $('backToMainBtn').onclick = () => {
       if (unsubMsgs) { unsubMsgs(); unsubMsgs = null; }
+      if (unsubTypingDoc) { unsubTypingDoc(); unsubTypingDoc = null; }
       activeChatId = activePeerUid = activePeerName = activePeerCode = '';
-      lastMsgCount = 0;
+      lastMsgCount = 0; replyTo = null;
+      $('replyPreview').classList.remove('active');
       showScreen('mainScreen');
     };
+
+    $('msgInput').oninput = async () => {
+      if (!activeChatId || !currentUser) return;
+      try { await updateDoc(doc(db,'chats',activeChatId), { ['typing.'+currentUser.uid]: Date.now() }); } catch {}
+      clearTimeout(typingTimeout);
+      typingTimeout = setTimeout(async () => {
+        try { await updateDoc(doc(db,'chats',activeChatId), { ['typing.'+currentUser.uid]: 0 }); } catch {}
+      }, 3000);
+    };
+
+    async function sendMessageObj(payload) {
+      if (!activeChatId || !currentUser || !activePeerUid) return;
+      const text = payload.text || '';
+      try {
+        await addDoc(collection(db,'chats',activeChatId,'messages'), { sender: currentUser.uid, ...payload, createdAt: serverTimestamp() });
+        const chatRef = doc(db,'chats',activeChatId);
+        const snap = await getDoc(chatRef);
+        const names = {}; names[currentUser.uid] = currentUser.name; names[activePeerUid] = activePeerName;
+        const codes = {}; codes[currentUser.uid] = currentUser.code; codes[activePeerUid] = activePeerCode || '';
+        const lastMsgPreview = text || (payload.imgData ? '📷 صورة' : payload.audioData ? '🎙️ صوت' : '');
+        if (!snap.exists()) {
+          await setDoc(chatRef, { participants: [currentUser.uid, activePeerUid], names, codes, lastMessage: lastMsgPreview, lastSender: currentUser.uid, lastMessageAt: serverTimestamp(), unread: { [activePeerUid]: 1, [currentUser.uid]: 0 } });
+        } else {
+          const old = snap.data();
+          await updateDoc(chatRef, { lastMessage: lastMsgPreview, lastSender: currentUser.uid, lastMessageAt: serverTimestamp(), names: { ...(old.names || {}), ...names }, codes: { ...(old.codes || {}), ...codes }, ['unread.'+activePeerUid]: increment(1), ['typing.'+currentUser.uid]: 0 });
+        }
+      } catch (err) { console.error(err); throw err; }
+    }
 
     $('msgForm').onsubmit = async (e) => {
       e.preventDefault();
       if (isSendingMsg) return;
       const text = $('msgInput').value.trim();
-      if (!text || !activeChatId || !currentUser || !activePeerUid) return;
+      if (!text) return;
       if (myBlocked.has(activePeerUid)) { alert('انت حاظر هذا المستخدم.'); return; }
       try {
         const peerSnap = await getDoc(doc(db,'users',activePeerUid));
@@ -610,21 +869,58 @@
       isSendingMsg = true; $('sendMsgBtn').disabled = true;
       const original = $('msgInput').value; $('msgInput').value = '';
       try {
-        await addDoc(collection(db,'chats',activeChatId,'messages'), { sender: currentUser.uid, text, createdAt: serverTimestamp() });
-        const chatRef = doc(db,'chats',activeChatId);
-        const snap = await getDoc(chatRef);
-        const names = {}; names[currentUser.uid] = currentUser.name; names[activePeerUid] = activePeerName;
-        const codes = {}; codes[currentUser.uid] = currentUser.code; codes[activePeerUid] = activePeerCode || '';
-        if (!snap.exists()) {
-          await setDoc(chatRef, { participants: [currentUser.uid, activePeerUid], names, codes, lastMessage: text, lastSender: currentUser.uid, lastMessageAt: serverTimestamp(), unread: { [activePeerUid]: 1, [currentUser.uid]: 0 } });
-        } else {
-          const old = snap.data();
-          await updateDoc(chatRef, { lastMessage: text, lastSender: currentUser.uid, lastMessageAt: serverTimestamp(), names: { ...(old.names || {}), ...names }, codes: { ...(old.codes || {}), ...codes }, ['unread.'+activePeerUid]: increment(1) });
-        }
-      } catch (err) { console.error(err); $('msgInput').value = original; }
+        const payload = { text };
+        if (replyTo) { payload.replyTo = replyTo.text.slice(0,100); payload.replyToId = replyTo.id; replyTo = null; $('replyPreview').classList.remove('active'); }
+        await sendMessageObj(payload);
+      } catch (err) { $('msgInput').value = original; }
       finally { isSendingMsg = false; $('sendMsgBtn').disabled = false; }
     };
 
+    // ===== إرسال صورة في المحادثة =====
+    $('imgBtn').onclick = () => $('chatImgInput').click();
+    $('chatImgInput').onchange = async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      try {
+        const imgData = await compressImage(f);
+        await sendMessageObj({ imgData });
+      } catch (err) { alert('تعذر إرسال الصورة: ' + err.message); }
+      e.target.value = '';
+    };
+
+    // ===== رسالة صوتية =====
+    $('voiceBtn').onclick = async () => {
+      if (mediaRecorder && mediaRecorder.state === 'recording') {
+        mediaRecorder.stop(); return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        recordedChunks = [];
+        mediaRecorder = new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = (ev) => { if (ev.data.size > 0) recordedChunks.push(ev.data); };
+        mediaRecorder.onstop = async () => {
+          stream.getTracks().forEach(t => t.stop());
+          const blob = new Blob(recordedChunks, { type: 'audio/webm' });
+          if (blob.size > 500 * 1024) { alert('التسجيل طويل جداً (الحد 500KB).'); return; }
+          const reader = new FileReader();
+          reader.onload = async () => {
+            try { await sendMessageObj({ audioData: reader.result }); } catch (err) { alert('تعذر إرسال الصوت'); }
+          };
+          reader.readAsDataURL(blob);
+          $('voiceBtn').style.background = '';
+        };
+        mediaRecorder.start();
+        $('voiceBtn').style.background = '#d9534f';
+        toast('🔴 جاري التسجيل... اضغط مرة أخرى للإرسال');
+      } catch (e) { alert('تعذر الوصول للميكروفون: ' + e.message); }
+    };
+
+    // ===== Emoji Picker =====
+    const EMOJIS = ['😀','😂','🥰','😍','😎','🤔','😢','😡','👍','👎','❤️','💔','🔥','✨','🎉','🎂','🙏','👏','💪','🌟','😴','🤗','😇','🤩','😜','🤪','😱','🤯','🥳','😋','🍕','🍔','☕','⚽','🎵','📱','💻','🚀','❤️‍🔥','💯'];
+    const ep = $('emojiPicker');
+    EMOJIS.forEach(e => { const s = document.createElement('span'); s.textContent = e; s.onclick = () => { $('msgInput').value += e; ep.classList.remove('active'); }; ep.appendChild(s); });
+    $('emojiBtn').onclick = () => ep.classList.toggle('active');
+
+    // ===== STATUSES =====
     $('postStatusBtn').onclick = async () => {
       $('statusErr').textContent = '';
       if (!currentUser) return;
@@ -632,15 +928,14 @@
       const file = $('statusFile').files[0];
       let imgData = '';
       if (file) {
-        if (file.size > MAX_IMG_SIZE * 4) { $('statusErr').textContent = `حجم الصورة كبير جداً (الحد ${MAX_IMG_SIZE/1024}KB بعد الضغط).`; return; }
-        try { imgData = await compressImage(file); if (!imgData.startsWith('data:image/')) { $('statusErr').textContent = 'الملف ليس صورة.'; return; } }
-        catch (e) { $('statusErr').textContent = e.message; return; }
+        if (file.size > MAX_IMG_SIZE * 4) { $('statusErr').textContent = 'حجم الصورة كبير.'; return; }
+        try { imgData = await compressImage(file); } catch (e) { $('statusErr').textContent = e.message; return; }
       }
       if (!text && !imgData) { $('statusErr').textContent = 'اكتب نصاً أو اختر صورة.'; return; }
       try {
         await addDoc(collection(db,'statuses'), { authorUid: currentUser.uid, authorName: currentUser.name, authorCode: currentUser.code, text, imgData, createdAt: serverTimestamp() });
         $('statusText').value = ''; $('statusFile').value = '';
-      } catch (e) { console.error(e); $('statusErr').textContent = 'تعذر نشر الحالة: ' + (e.code || e.message); }
+      } catch (e) { $('statusErr').textContent = 'تعذر: ' + (e.code || e.message); }
     };
 
     function loadStatuses() {
@@ -649,7 +944,7 @@
       unsubStatuses = onSnapshot(q, (snap) => {
         const list = $('statusList'); list.innerHTML = '';
         snap.forEach(d => {
-          const s = d.data();
+          const s = d.data(); const sid = d.id;
           if (myBlocked.has(s.authorUid)) return;
           const card = document.createElement('div');
           card.className = 'card'; card.style.display = 'block'; card.style.cursor = 'default';
@@ -659,11 +954,18 @@
           if (s.imgData && typeof s.imgData === 'string' && s.imgData.startsWith('data:image/')) {
             const img = document.createElement('img'); img.className = 'status-img'; img.src = s.imgData; card.appendChild(img);
           }
+          if (s.authorUid === currentUser.uid) {
+            const acts = document.createElement('div'); acts.className = 'status-card-actions';
+            const del = document.createElement('button'); del.className = 'danger'; del.textContent = 'حذف';
+            del.onclick = async () => { try { await deleteDoc(doc(db,'statuses',sid)); } catch {} };
+            acts.appendChild(del); card.appendChild(acts);
+          }
           list.appendChild(card);
         });
       });
     }
 
+    // ===== PROFILE =====
     $('changeCodeBtn').onclick = async () => {
       $('profileErr').textContent = ''; $('profileOk').textContent = '';
       const newCode = $('newCodeInput').value.trim().toUpperCase().replace(/\s+/g,'');
@@ -680,9 +982,35 @@
         $('meBadge').textContent = displayName(currentUser.name, newCode);
         $('myCodeText').textContent = newCode;
         $('newCodeInput').value = '';
-        $('profileOk').textContent = 'تم تغيير الكود ✓';
-        setTimeout(()=>$('profileOk').textContent='', 2500);
-      } catch (e) { console.error(e); $('profileErr').textContent = 'خطأ: ' + (e.code || e.message); }
+        $('profileOk').textContent = 'تم تغيير الكود ✓'; setTimeout(()=>$('profileOk').textContent='', 2500);
+      } catch (e) { $('profileErr').textContent = 'خطأ: ' + (e.code || e.message); }
+    };
+
+    $('changePassBtn').onclick = async () => {
+      $('profileErr').textContent = ''; $('profileOk').textContent = '';
+      const np = $('newPassInput').value;
+      if (!np || np.length < 6) { $('profileErr').textContent = 'كلمة المرور الجديدة 6 أحرف على الأقل.'; return; }
+      try {
+        await updatePassword(auth.currentUser, np);
+        $('newPassInput').value = '';
+        $('profileOk').textContent = 'تم تغيير كلمة المرور ✓'; setTimeout(()=>$('profileOk').textContent='', 2500);
+      } catch (e) {
+        if (e.code === 'auth/requires-recent-login') $('profileErr').textContent = 'سجّل خروج ثم دخول مرة أخرى، ثم أعد المحاولة.';
+        else $('profileErr').textContent = 'خطأ: ' + (e.code || e.message);
+      }
+    };
+
+    $('deleteAccountBtn').onclick = async () => {
+      if (!confirm('حذف الحساب نهائياً؟ لا يمكن التراجع!')) return;
+      try {
+        const batch = writeBatch(db);
+        batch.delete(doc(db,'users',currentUser.uid));
+        batch.delete(doc(db,'codes',currentUser.code));
+        if (currentUser.nameLower) batch.delete(doc(db,'usernames',currentUser.nameLower));
+        await batch.commit();
+        await deleteUser(auth.currentUser).catch(()=>{});
+        location.reload();
+      } catch (e) { alert('تعذر الحذف: ' + (e.code || e.message)); }
     };
 
     async function renderBlocked() {
@@ -712,7 +1040,7 @@
         await updateDoc(doc(db,'users',currentUser.uid), { blocked: arrayUnion(peerUid) });
         myBlocked.add(peerUid); $('blockCodeInput').value = ''; renderBlocked();
         $('profileOk').textContent = 'تم الحظر ✓'; setTimeout(()=>$('profileOk').textContent='', 2000);
-      } catch (e) { console.error(e); $('profileErr').textContent = 'خطأ: ' + (e.code || e.message); }
+      } catch (e) { $('profileErr').textContent = 'خطأ: ' + (e.code || e.message); }
     };
 
     $('blockPeerBtn').onclick = async () => {
@@ -726,6 +1054,23 @@
       } catch (e) { alert('خطأ: ' + (e.message || e.code)); }
     };
 
+    $('mutePeerBtn').onclick = () => {
+      if (!activeChatId) return;
+      if (mutedChats.has(activeChatId)) { mutedChats.delete(activeChatId); $('mutePeerBtn').textContent = '🔕'; }
+      else { mutedChats.add(activeChatId); $('mutePeerBtn').textContent = '🔔'; }
+      localStorage.setItem('muted_chats', JSON.stringify([...mutedChats]));
+    };
+
+    $('soundToggleBtn').onclick = () => {
+      soundEnabled = !soundEnabled;
+      $('soundToggleBtn').textContent = '🔔 الصوت: ' + (soundEnabled ? 'مفعل' : 'مكتوم');
+    };
+    $('notifToggleBtn').onclick = () => {
+      vibrationEnabled = !vibrationEnabled;
+      $('notifToggleBtn').textContent = '📳 الاهتزاز: ' + (vibrationEnabled ? 'مفعل' : 'مغلق');
+    };
+
+    // ===== CALLS =====
     function listenForIncomingCalls() {
       if (unsubIncomingCalls) unsubIncomingCalls();
       const q = query(collection(db,'calls'), where('to','==',currentUser.uid));
@@ -872,7 +1217,6 @@
         const snap = await getDoc(doc(db,'users',u.uid));
         if (snap.exists()) enterApp(snap.data());
         else {
-          // الحساب موجود في Auth لكن بلا ملف: أنشئه تلقائياً
           const res = await ensureProfileForAuthUser(u, '');
           const profile = res.profile || res;
           enterApp(profile);
