@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0b141a" />
   <title>Chat</title>
-  <link rel="manifest" href="./manifest.json" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     html, body { height: 100%; background: #0b141a; color: #e9edef; overflow: hidden; }
@@ -13,21 +12,24 @@
     header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px; background: #202c33; border-bottom: 1px solid #2a3942; }
     .brand { font-weight: 700; font-size: 18px; color: #00a884; }
     .header-actions { display: flex; align-items: center; gap: 8px; }
-    .badge { font-size: 12px; background: #111b21; padding: 4px 10px; border-radius: 999px; color: #8696a0; white-space: nowrap; }
+    .badge { font-size: 12px; background: #111b21; padding: 4px 10px; border-radius: 999px; color: #8696a0; white-space: nowrap; max-width: 170px; overflow: hidden; text-overflow: ellipsis; }
     .logout-btn { width: auto; padding: 5px 10px; font-size: 12px; border-radius: 8px; background: #2a3942; color: #e9edef; display: none; }
     .screen { flex: 1; display: none; flex-direction: column; overflow: hidden; }
     .screen.active { display: flex; }
     .auth-box { margin: auto; width: 92%; max-width: 380px; background: #202c33; padding: 24px; border-radius: 16px; display: flex; flex-direction: column; gap: 12px; }
-    input, textarea, button, select { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #2a3942; background: #111b21; color: #e9edef; font-size: 15px; }
+    input, textarea, button { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #2a3942; background: #111b21; color: #e9edef; font-size: 15px; }
     button { background: #00a884; color: #0b141a; font-weight: 700; border: none; cursor: pointer; }
     button:disabled { opacity: .6; cursor: not-allowed; }
     button.secondary { background: #2a3942; color: #e9edef; }
     button.danger { background: #d9534f; color: #fff; }
-    .tabs { display: flex; background: #202c33; border-bottom: 1px solid #2a3942; }
-    .tabs button { flex: 1; border-radius: 0; background: transparent; color: #8696a0; padding: 12px 6px; font-size: 14px; }
+    .tabs { display: flex; background: #202c33; border-bottom: 1px solid #2a3942; overflow-x: auto; }
+    .tabs button { flex: 1; min-width: 70px; border-radius: 0; background: transparent; color: #8696a0; padding: 12px 4px; font-size: 12px; position: relative; white-space: nowrap; }
     .tabs button.active { color: #00a884; border-bottom: 2px solid #00a884; }
+    .tab-badge { position: absolute; top: 5px; left: 6px; background: #d9534f; color: #fff; font-size: 10px; min-width: 15px; height: 15px; border-radius: 99px; display: flex; align-items: center; justify-content: center; padding: 0 4px; }
     .list { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
-    .card { background: #202c33; padding: 12px 14px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+    .card { background: #202c33; padding: 12px 14px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; gap: 8px; }
+    .card .info { flex: 1; min-width: 0; }
+    .card strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .messages { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
     .msg { max-width: 78%; padding: 10px 14px; border-radius: 12px; background: #202c33; align-self: flex-start; word-break: break-word; }
     .msg.me { background: #005c4b; align-self: flex-end; }
@@ -38,7 +40,7 @@
     .call-bar.active { display: flex; }
     video { width: 48%; max-width: 240px; height: 140px; border-radius: 8px; background: #000; object-fit: cover; }
     .status-img { width: 100%; max-height: 240px; object-fit: cover; border-radius: 10px; margin-top: 8px; }
-    .err { color: #ff6b6b; font-size: 13px; min-height: 18px; line-height: 1.5; word-break: break-word; }
+    .err { color: #ff6b6b; font-size: 13px; min-height: 18px; word-break: break-word; }
     .ok { color: #00a884; font-size: 13px; min-height: 18px; }
     .incoming-call { display: none; padding: 10px 14px; background: #005c4b; align-items: center; justify-content: space-between; gap: 8px; }
     .incoming-call.active { display: flex; }
@@ -46,12 +48,20 @@
     .my-code-box b { font-size: 22px; letter-spacing: 2px; color: #00a884; }
     .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.75); display: none; align-items: center; justify-content: center; z-index: 999; padding: 16px; }
     .modal-overlay.active { display: flex; }
-    .modal-box { background: #202c33; width: 100%; max-width: 360px; border-radius: 20px; padding: 28px 22px; text-align: center; display: flex; flex-direction: column; gap: 14px; border: 1px solid #00a884; }
-    .modal-box .big-code { font-size: 42px; font-weight: 800; letter-spacing: 4px; color: #00a884; background: #111b21; padding: 16px 10px; border-radius: 14px; border: 1px dashed #00a884; }
-    .unread-badge { background: #00a884; color: #fff; font-size: 12px; font-weight: 700; min-width: 22px; height: 22px; border-radius: 999px; display: flex; align-items: center; justify-content: center; padding: 0 6px; }
+    .modal-box { background: #202c33; width: 100%; max-width: 360px; border-radius: 20px; padding: 26px 22px; text-align: center; display: flex; flex-direction: column; gap: 14px; border: 1px solid #00a884; }
+    .modal-box .big-code { font-size: 40px; font-weight: 800; letter-spacing: 4px; color: #00a884; background: #111b21; padding: 16px 10px; border-radius: 14px; border: 1px dashed #00a884; }
+    .unread-badge { background: #00a884; color: #fff; font-size: 12px; font-weight: 700; min-width: 22px; height: 22px; border-radius: 999px; display: flex; align-items: center; justify-content: center; padding: 0 6px; flex-shrink: 0; }
     .chat-preview { font-size: 12px; color: #8696a0; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
     .chat-preview.unread-text { color: #e9edef; font-weight: 700; }
-    .section-title { font-size: 13px; color: #8696a0; padding: 0 4px; }
+    .section-title { font-size: 13px; color: #8696a0; padding: 0 4px; margin-top: 4px; }
+    .req-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .req-actions button { width: auto; padding: 6px 12px; font-size: 12px; }
+    .empty-msg { font-size: 13px; color: #8696a0; text-align: center; padding: 16px; }
+    .profile-row { display: flex; gap: 8px; align-items: center; padding: 10px; background: #202c33; border-radius: 12px; }
+    .profile-row input { flex: 1; }
+    .profile-row button { width: auto; padding: 10px 14px; }
+    .blocked-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: #202c33; border-radius: 12px; }
+    .hint { font-size: 12px; color: #8696a0; text-align: center; line-height: 1.6; }
   </style>
 </head>
 <body>
@@ -70,42 +80,58 @@
         <button id="rejectCallBtn" class="danger" style="width:auto; padding:6px 12px;">رفض</button>
       </div>
     </div>
+
+    <!-- AUTH -->
     <section class="screen active" id="authScreen">
       <div class="auth-box">
-        <h3 style="text-align:center;">تسجيل الدخول أو إنشاء حساب</h3>
-        <input id="phoneInput" type="tel" placeholder="رقم الهاتف - مثال 093..." autocomplete="tel" />
-        <input id="nameInput" type="text" placeholder="الاسم الفريد" autocomplete="username" />
-        <input id="passInput" type="password" placeholder="كلمة المرور (4 أحرف على الأقل)" autocomplete="current-password" />
-        <button id="loginBtn" type="button">دخول</button>
-        <button id="registerBtn" type="button" class="secondary">حساب جديد</button>
+        <h3 style="text-align:center;">تسجيل الدخول / حساب جديد</h3>
+        <input id="nameInput" type="text" placeholder="الاسم الفريد (مثال: ahmad)" autocomplete="username" />
+        <button id="loginBtn" type="button">تسجيل دخول (Google)</button>
+        <button id="registerBtn" type="button" class="secondary">حساب جديد (Google)</button>
         <div class="err" id="authErr"></div>
         <div class="ok" id="authOk"></div>
-        <div style="font-size:12px; color:#8696a0; text-align:center; line-height:1.6;">بعد التسجيل رح يعطيك كود فريد خاص فيك<br>اعطيه لأي حدا بدو يحكي معك</div>
+        <div class="hint">
+          التسجيل بدون رقم هاتف<br>
+          دخول آمن بحساب Google<br>
+          بعد التسجيل يطلعلك كود فريد — ما حدا يقدر يراسلك إلا بكوده وموافقتك
+        </div>
       </div>
     </section>
+
+    <!-- MAIN -->
     <section class="screen" id="mainScreen">
       <div class="tabs">
         <button class="active" data-tab="chatsTab" type="button">المحادثات</button>
+        <button data-tab="requestsTab" type="button">الطلبات<span class="tab-badge" id="reqBadge" style="display:none;">0</span></button>
         <button data-tab="statusTab" type="button">الحالات</button>
         <button data-tab="callTab" type="button">المكالمات</button>
+        <button data-tab="profileTab" type="button">حسابي</button>
       </div>
+
       <div class="screen active" id="chatsTab">
         <div style="padding:10px; display:flex; flex-direction:column; gap:8px;">
           <div class="my-code-box">
-            <div style="font-size:12px; color:#8696a0;">كودك الخاص - اعطيه للي بدو يحكي معك</div>
+            <div style="font-size:12px; color:#8696a0;">كودك الخاص — أعطيه للي بدو يحكي معك</div>
             <b id="myCodeText">---</b>
             <div><button id="copyCodeBtn" type="button" class="secondary" style="width:auto; padding:6px 14px; margin-top:6px;">نسخ الكود</button></div>
           </div>
           <div style="display:flex; gap:8px;">
-            <input id="targetIdInput" placeholder="اكتب كود الشخص فقط - مثال ABC123" />
-            <button id="openChatBtn" type="button" style="width:auto; padding:0 16px;">بحث</button>
+            <input id="targetCodeInput" placeholder="اكتب كود الشخص - مثال ABC123" />
+            <button id="sendRequestBtn" type="button" style="width:auto; padding:0 16px;">طلب مراسلة</button>
           </div>
         </div>
         <div class="err" id="chatErr" style="padding:0 12px;"></div>
-        <div class="list" id="searchResultBox"></div>
         <div class="section-title" style="padding:0 12px;">محادثاتي</div>
         <div class="list" id="myChatsList" style="padding-top:4px;"></div>
       </div>
+
+      <div class="screen" id="requestsTab">
+        <div class="section-title" style="padding:10px 12px 0;">طلبات المراسلة الواردة</div>
+        <div class="list" id="incomingRequestsList"></div>
+        <div class="section-title" style="padding:10px 12px 0;">طلبات أرسلتها</div>
+        <div class="list" id="outgoingRequestsList"></div>
+      </div>
+
       <div class="screen" id="statusTab">
         <div style="padding:10px; display:flex; flex-direction:column; gap:8px;">
           <textarea id="statusText" rows="2" placeholder="اكتب حالتك..."></textarea>
@@ -115,9 +141,10 @@
         </div>
         <div class="list" id="statusList"></div>
       </div>
+
       <div class="screen" id="callTab">
         <div style="padding:12px; display:flex; flex-direction:column; gap:10px;">
-          <input id="callPeerId" placeholder="كود الحساب للطرف الآخر - مثال ABC123" />
+          <input id="callPeerCode" placeholder="كود الطرف الآخر - مثال ABC123" />
           <div style="display:flex; gap:8px;">
             <button id="startCallBtn" type="button">بدء مكالمة</button>
             <button id="hangupBtn" type="button" class="danger">إنهاء</button>
@@ -129,11 +156,32 @@
           </div>
         </div>
       </div>
+
+      <div class="screen" id="profileTab">
+        <div style="padding:12px; display:flex; flex-direction:column; gap:10px;">
+          <div class="section-title">تغيير الكود</div>
+          <div class="profile-row">
+            <input id="newCodeInput" placeholder="كود جديد - مثال ABC123" maxlength="6" />
+            <button id="changeCodeBtn" type="button">تغيير</button>
+          </div>
+          <div class="err" id="profileErr"></div>
+          <div class="ok" id="profileOk"></div>
+          <div class="section-title">الحظر</div>
+          <div class="profile-row">
+            <input id="blockCodeInput" placeholder="كود الشخص اللي بدك تحظرو" maxlength="6" />
+            <button id="blockBtn" type="button" class="danger">حظر</button>
+          </div>
+          <div class="list" id="blockedList" style="padding:0;"></div>
+        </div>
+      </div>
     </section>
+
+    <!-- CHAT ROOM -->
     <section class="screen" id="chatRoomScreen">
       <div style="padding:10px; background:#202c33; display:flex; gap:8px; align-items:center;">
         <button id="backToMainBtn" type="button" class="secondary" style="width:auto; padding:8px 14px;">رجوع</button>
-        <strong id="chatPeerTitle">محادثة</strong>
+        <strong id="chatPeerTitle" style="flex:1;">محادثة</strong>
+        <button id="blockPeerBtn" type="button" class="danger" style="width:auto; padding:6px 10px; font-size:12px;">حظر</button>
       </div>
       <div class="messages" id="messagesBox"></div>
       <form class="composer" id="msgForm">
@@ -142,22 +190,26 @@
       </form>
     </section>
   </div>
+
+  <!-- Code Modal -->
   <div class="modal-overlay" id="codeModal">
     <div class="modal-box">
       <div style="font-size:40px;">🎉</div>
-      <h3>تم إنشاء حسابك بنجاح!</h3>
-      <div style="font-size:14px; color:#8696a0; line-height:1.6;">هذا هو كودك الخاص فيك<br>احفظو واعطيه لأي حدا بدو يحكي معك</div>
+      <h3>تم إنشاء حسابك!</h3>
+      <div style="font-size:14px; color:#8696a0; line-height:1.6;">هذا كودك الخاص — احفظه وأعطيه لأي حدا بدو يحكي معك</div>
       <div class="big-code" id="newCodeText">---</div>
       <button id="copyNewCodeBtn" type="button" class="secondary">نسخ الكود</button>
-      <button id="closeCodeModalBtn" type="button">تمام فهمت ✅</button>
+      <button id="closeCodeModalBtn" type="button">تمام ✅</button>
     </div>
   </div>
+
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+    import { getAuth, GoogleAuthProvider, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
     import {
       getFirestore, doc, getDoc, setDoc, deleteDoc, collection, addDoc,
       query, orderBy, onSnapshot, getDocs, where, writeBatch, updateDoc,
-      increment, serverTimestamp, Timestamp
+      increment, serverTimestamp, arrayUnion, arrayRemove, limit
     } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
     const firebaseConfig = {
@@ -171,484 +223,335 @@
       measurementId: "G-2XX7EVMDN0"
     };
 
-    let db;
-    try {
-      const app = initializeApp(firebaseConfig);
-      db = getFirestore(app);
-    } catch (e) {
-      document.getElementById('authErr').textContent = 'خطأ بتهيئة Firebase: ' + e.message;
-    }
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const provider = new GoogleAuthProvider();
 
-    // ============ Constants ============
-    const SESSION_KEY = 'chat_saved_session_v2';
-    const RTC_CONFIG = {
-      iceServers: [
-        { urls: 'stun:stun.l.google.com:19302' },
-        { urls: 'stun:stun1.l.google.com:19302' }
-      ]
-    };
+    const RTC_CONFIG = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] };
     const CALL_TIMEOUT_MS = 30000;
-    const MAX_IMG_SIZE = 500 * 1024; // 500KB
-    const UID_REGEX = /^[A-Z]{3}\d{3}$/;
+    const MAX_IMG_SIZE = 500 * 1024;
+    const CODE_REGEX = /^[A-Z]{3}\d{3}$/;
 
-    // ============ State ============
     let currentUser = null;
-    let activeChatId = null;
-    let activePeerUid = null;
-    let activePeerName = '';
-    let unsubMsgs = null, unsubStatuses = null, unsubIncomingCalls = null,
-        unsubCallDoc = null, unsubRemoteCandidates = null, unsubMyChats = null;
-    let pc = null, localStream = null, activeCallId = null, pendingIncomingCall = null;
-    let callTimeout = null;
-    let lastMsgCount = 0;
+    let activeChatId = null, activePeerUid = null, activePeerName = '';
+    let unsubMsgs, unsubStatuses, unsubIncomingCalls, unsubCallDoc, unsubRemoteCandidates,
+        unsubMyChats, unsubIncomingReqs, unsubOutgoingReqs;
+    let pc = null, localStream = null, activeCallId = null, pendingIncomingCall = null, callTimeout = null;
+    let lastMsgCount = 0, myBlocked = new Set();
 
-    // ============ Helpers ============
     const $ = (id) => document.getElementById(id);
-    const isValidUid = (u) => UID_REGEX.test(String(u || ''));
+    const isValidCode = (c) => CODE_REGEX.test(String(c || ''));
+    const normalizeName = (r) => String(r || '').replace(/\s+/g, ' ').trim().toLowerCase();
 
     const showScreen = (id) => {
       document.querySelectorAll('.app > .screen').forEach(s => s.classList.remove('active'));
       $(id).classList.add('active');
     };
-
     const switchTab = (tabId) => {
       document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
       document.querySelectorAll('#mainScreen > .screen').forEach(s => s.classList.toggle('active', s.id === tabId));
     };
+    const showAuthError = (e) => { $('authErr').textContent = e?.code ? e.code + ' : ' + e.message : (e?.message || String(e)); console.error(e); };
 
-    function showAuthError(e) {
-      const msg = e?.code ? e.code + ' : ' + e.message : (e?.message || String(e));
-      $('authErr').textContent = msg;
-      console.error(e);
+    function randomInt(max) { const b = new Uint32Array(1); crypto.getRandomValues(b); return b[0] % max; }
+    function generateCode() {
+      const L = 'ABCDEFGHJKLMNPQRSTUVWXYZ', D = '0123456789';
+      let s = ''; for (let i=0;i<3;i++) s += L[randomInt(L.length)];
+      for (let i=0;i<3;i++) s += D[randomInt(D.length)]; return s;
     }
+    async function generateUniqueCode() {
+      for (let i=0;i<30;i++) { const c = generateCode(); if (!(await getDoc(doc(db,'codes',c))).exists()) return c; }
+      throw new Error('تعذر توليد كود فريد');
+    }
+    const chatIdFor = (a,b) => [a,b].sort().join('_');
 
-    function normalizePhone(raw) {
-      let p = String(raw || '')
-        .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
-        .replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
-      p = p.replace(/[^\d+]/g, '').trim();
-      if (p.startsWith('00')) p = '+' + p.slice(2);
-      if (p.startsWith('+963')) return p;
-      if (p.startsWith('963')) return '+' + p;
-      if (p.startsWith('0')) p = p.slice(1);
-      if (/^9\d{8}$/.test(p)) return '+963' + p;
-      if (/^\d{9,}$/.test(p) && !p.startsWith('+')) return '+' + p;
-      return p;
-    }
-
-    function normalizeName(raw) {
-      return String(raw || '').replace(/\s+/g, ' ').trim().toLowerCase();
-    }
-
-    // ✅ PBKDF2 - أفضل من SHA-256 (مع salt)
-    async function hashPassword(password, salt = null) {
-      const enc = new TextEncoder();
-      const saltBytes = salt ? Uint8Array.from(atob(salt), c => c.charCodeAt(0)) : crypto.getRandomValues(new Uint8Array(16));
-      const keyMaterial = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
-      const bits = await crypto.subtle.deriveBits(
-        { name: 'PBKDF2', salt: saltBytes, iterations: 100000, hash: 'SHA-256' },
-        keyMaterial, 256
-      );
-      const hashHex = [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, '0')).join('');
-      const saltB64 = btoa(String.fromCharCode(...saltBytes));
-      return { hash: hashHex, salt: saltB64, combined: saltB64 + ':' + hashHex };
-    }
-
-    async function verifyPassword(password, storedCombined) {
-      const [saltB64] = storedCombined.split(':');
-      const { combined } = await hashPassword(password, saltB64);
-      return combined === storedCombined;
-    }
-
-    function chatIdFor(a, b) {
-      return [a, b].sort().join('_');
-    }
-
-    // ✅ rejection sampling لتفادي bias
-    function pickUnique(pool, count) {
-      const arr = pool.split('');
-      const result = [];
-      for (let i = 0; i < count; i++) {
-        let idx;
-        do {
-          const buf = new Uint32Array(1);
-          crypto.getRandomValues(buf);
-          idx = buf[0] % arr.length;
-          // rejection: retry إذا كان في bias محتمل
-          if (buf[0] >= Math.floor(0xFFFFFFFF / arr.length) * arr.length) continue;
-        } while (false);
-        result.push(arr.splice(idx, 1)[0]);
-      }
-      return result;
-    }
-
-    function generateUniqueCode() {
-      const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-      const digits = '0123456789';
-      return pickUnique(letters, 3).join('') + pickUnique(digits, 3).join('');
-    }
-
-    // ============ Modal ============
-    function showCodeModal(code) {
-      $('newCodeText').textContent = code;
-      $('copyNewCodeBtn').textContent = 'نسخ الكود';
-      $('codeModal').classList.add('active');
-    }
-    function hideCodeModal() { $('codeModal').classList.remove('active'); }
+    const showCodeModal = (c) => { $('newCodeText').textContent = c; $('copyNewCodeBtn').textContent = 'نسخ الكود'; $('codeModal').classList.add('active'); };
+    const hideCodeModal = () => $('codeModal').classList.remove('active');
     $('closeCodeModalBtn').onclick = hideCodeModal;
     $('copyNewCodeBtn').onclick = async () => {
-      const code = $('newCodeText').textContent;
-      try {
-        await navigator.clipboard.writeText(code);
-        $('copyNewCodeBtn').textContent = 'تم النسخ ✓';
-      } catch (_) { prompt('انسخ كودك:', code); }
+      const c = $('newCodeText').textContent;
+      try { await navigator.clipboard.writeText(c); $('copyNewCodeBtn').textContent = 'تم النسخ ✓'; } catch { prompt('انسخ كودك:', c); }
     };
     $('codeModal').onclick = (e) => { if (e.target.id === 'codeModal') hideCodeModal(); };
 
-    // ============ Session ============
-    function saveSession(user) {
-      try {
-        localStorage.setItem(SESSION_KEY, JSON.stringify({
-          phone: user.phone,
-          passHash: user.passHash
-        }));
-      } catch (_) {}
-    }
-    function clearSession() {
-      try { localStorage.removeItem(SESSION_KEY); } catch (_) {}
-    }
-
-    // ============ Cleanup ============
     function cleanupListeners() {
-      if (unsubMsgs) { unsubMsgs(); unsubMsgs = null; }
-      if (unsubStatuses) { unsubStatuses(); unsubStatuses = null; }
-      if (unsubIncomingCalls) { unsubIncomingCalls(); unsubIncomingCalls = null; }
-      if (unsubCallDoc) { unsubCallDoc(); unsubCallDoc = null; }
-      if (unsubRemoteCandidates) { unsubRemoteCandidates(); unsubRemoteCandidates = null; }
-      if (unsubMyChats) { unsubMyChats(); unsubMyChats = null; }
+      [unsubMsgs, unsubStatuses, unsubIncomingCalls, unsubCallDoc, unsubRemoteCandidates,
+       unsubMyChats, unsubIncomingReqs, unsubOutgoingReqs].forEach(fn => fn && fn());
+      unsubMsgs = unsubStatuses = unsubIncomingCalls = unsubCallDoc = unsubRemoteCandidates =
+        unsubMyChats = unsubIncomingReqs = unsubOutgoingReqs = null;
     }
-
     async function cleanupCall(clearRemote = false) {
       if (callTimeout) { clearTimeout(callTimeout); callTimeout = null; }
       if (unsubCallDoc) { unsubCallDoc(); unsubCallDoc = null; }
       if (unsubRemoteCandidates) { unsubRemoteCandidates(); unsubRemoteCandidates = null; }
-      if (pc) {
-        pc.ontrack = null;
-        pc.onicecandidate = null;
-        pc.onconnectionstatechange = null;
-        try { pc.close(); } catch (_) {}
-        pc = null;
-      }
-      if (localStream) {
-        localStream.getTracks().forEach(t => t.stop());
-        localStream = null;
-      }
-      $('localVideo').srcObject = null;
-      $('remoteVideo').srcObject = null;
+      if (pc) { pc.ontrack = pc.onicecandidate = pc.onconnectionstatechange = null; try { pc.close(); } catch {} pc = null; }
+      if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
+      $('localVideo').srcObject = $('remoteVideo').srcObject = null;
       $('incomingCallBanner').classList.remove('active');
       pendingIncomingCall = null;
-      if (clearRemote && activeCallId) {
-        try { await deleteDoc(doc(db, 'calls', activeCallId)); } catch (_) {}
-      }
+      if (clearRemote && activeCallId) { try { await deleteDoc(doc(db,'calls',activeCallId)); } catch {} }
       activeCallId = null;
     }
-
     async function ensureLocalStream() {
-      if (!navigator.mediaDevices?.getUserMedia) {
-        throw new Error('المتصفح لا يدعم الكاميرا (يتطلب HTTPS).');
-      }
+      if (!navigator.mediaDevices?.getUserMedia) throw new Error('المتصفح لا يدعم الكاميرا (يتطلب HTTPS).');
       if (localStream) return localStream;
       localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
       $('localVideo').srcObject = localStream;
       return localStream;
     }
 
-    // ============ Register ============
+    // ============ Google Auth: Redirect ============
     $('registerBtn').onclick = async () => {
       $('authErr').textContent = ''; $('authOk').textContent = '';
-      const btn = $('registerBtn');
-      btn.disabled = true; btn.textContent = 'جاري التسجيل...';
+      const name = $('nameInput').value.replace(/\s+/g,' ').trim();
+      if (name.length < 3) { $('authErr').textContent = 'أدخل اسم فريد (3 أحرف على الأقل).'; return; }
+      const nameKey = normalizeName(name);
       try {
-        if (!db) throw new Error('Firestore مو شغال - تأكد من النت');
-        const phone = normalizePhone($('phoneInput').value);
-        const name = $('nameInput').value.replace(/\s+/g, ' ').trim();
-        const pass = $('passInput').value;
-        if (!phone || !name || pass.length < 4) {
-          throw new Error('أدخل الرقم والاسم وكلمة مرور (4 أحرف فأكثر).');
-        }
-        if (phone.length < 10) throw new Error('الرقم ناقص - مثال: 0931234567');
-        const nameKey = normalizeName(name);
-        const { combined: passHash } = await hashPassword(pass);
-        const uSnap = await getDoc(doc(db, 'users', phone));
-        if (uSnap.exists()) throw new Error('هذا الرقم مفعّل مسبقاً. سجل دخول بدل حساب جديد.');
-        const nSnap = await getDoc(doc(db, 'usernames', nameKey));
+        const nSnap = await getDoc(doc(db,'usernames',nameKey));
         if (nSnap.exists()) throw new Error('الاسم مستخدم مسبقاً. اختار اسم تاني.');
-
-        let uid = '';
-        for (let i = 0; i < 20; i++) {
-          const cand = generateUniqueCode();
-          const cSnap = await getDoc(doc(db, 'codes', cand));
-          if (!cSnap.exists()) { uid = cand; break; }
-        }
-        if (!uid) throw new Error('تعذر توليد كود فريد، حاول مرة أخرى.');
-
-        const profile = {
-          uid, phone, name, nameLower: nameKey,
-          passHash, createdAt: serverTimestamp()
-        };
-        const batch = writeBatch(db);
-        batch.set(doc(db, 'codes', uid), { uid, phone, name, nameLower: nameKey });
-        batch.set(doc(db, 'usernames', nameKey), { uid, phone });
-        batch.set(doc(db, 'users', phone), profile);
-        await batch.commit();
-
-        $('authOk').textContent = 'تم إنشاء حسابك! كودك: ' + uid;
-        saveSession(profile);
-        enterApp({ ...profile, passHash });
-        showCodeModal(uid);
-      } catch (e) {
-        showAuthError(e);
-      } finally {
-        btn.disabled = false; btn.textContent = 'حساب جديد';
-      }
+      } catch (e) { $('authErr').textContent = e.message; return; }
+      sessionStorage.setItem('pending_name', name);
+      sessionStorage.setItem('pending_nameKey', nameKey);
+      $('authOk').textContent = 'جاري التحويل لـ Google...';
+      await signInWithRedirect(auth, provider);
     };
 
-    // ============ Login ============
     $('loginBtn').onclick = async () => {
       $('authErr').textContent = ''; $('authOk').textContent = '';
-      const btn = $('loginBtn');
-      btn.disabled = true; btn.textContent = 'جاري الدخول...';
-      try {
-        if (!db) throw new Error('Firestore مو شغال - تأكد من النت');
-        const phone = normalizePhone($('phoneInput').value);
-        const pass = $('passInput').value;
-        if (!phone || !pass) throw new Error('أدخل الرقم وكلمة المرور.');
-        const snap = await getDoc(doc(db, 'users', phone));
-        if (!snap.exists()) throw new Error('الحساب غير موجود بهذا الرقم (' + phone + '). سجل حساب جديد.');
-        const data = snap.data();
-        const ok = await verifyPassword(pass, data.passHash);
-        if (!ok) throw new Error('كلمة المرور غير صحيحة.');
-        saveSession(data);
-        enterApp(data);
-      } catch (e) {
-        showAuthError(e);
-      } finally {
-        btn.disabled = false; btn.textContent = 'دخول';
-      }
+      sessionStorage.removeItem('pending_name');
+      sessionStorage.removeItem('pending_nameKey');
+      $('authOk').textContent = 'جاري التحويل لـ Google...';
+      await signInWithRedirect(auth, provider);
     };
+
+    // معالجة العودة من Google
+    getRedirectResult(auth).then(async (result) => {
+      if (!result?.user) return;
+      const fbUid = result.user.uid;
+      const pendingName = sessionStorage.getItem('pending_name');
+      const pendingNameKey = sessionStorage.getItem('pending_nameKey');
+
+      if (pendingName && pendingNameKey) {
+        sessionStorage.removeItem('pending_name');
+        sessionStorage.removeItem('pending_nameKey');
+        try {
+          const uSnap = await getDoc(doc(db,'users',fbUid));
+          if (uSnap.exists()) { enterApp(uSnap.data()); return; }
+          const code = await generateUniqueCode();
+          const profile = { uid: fbUid, code, name: pendingName, nameLower: pendingNameKey, blocked: [], createdAt: serverTimestamp() };
+          const batch = writeBatch(db);
+          batch.set(doc(db,'codes',code), { uid: fbUid, code, name: pendingName });
+          batch.set(doc(db,'usernames',pendingNameKey), { uid: fbUid });
+          batch.set(doc(db,'users',fbUid), profile);
+          await batch.commit();
+          enterApp(profile);
+          showCodeModal(code);
+        } catch (e) { showAuthError(e); }
+        return;
+      }
+
+      // دخول عادي
+      try {
+        const uSnap = await getDoc(doc(db,'users',fbUid));
+        if (uSnap.exists()) enterApp(uSnap.data());
+        else { $('authErr').textContent = 'ما في حساب مرتبط بهذا الإيميل. اضغط "حساب جديد".'; await signOut(auth); }
+      } catch (e) { showAuthError(e); }
+    }).catch(showAuthError);
 
     // ============ Logout ============
     $('logoutBtn').onclick = async () => {
-      await cleanupCall(true); // ✅ true لمسح call doc
-      cleanupListeners();
-      clearSession();
-      currentUser = null;
-      activeChatId = null;
-      activePeerUid = null;
-      activePeerName = '';
-      lastMsgCount = 0;
-      $('searchResultBox').innerHTML = '';
-      $('myChatsList').innerHTML = '';
-      $('messagesBox').innerHTML = '';
-      $('targetIdInput').value = '';
-      $('meBadge').textContent = 'غير مسجل';
-      $('logoutBtn').style.display = 'none';
-      $('passInput').value = '';
-      $('callStatus').textContent = '';
-      $('chatErr').textContent = '';
+      await cleanupCall(true); cleanupListeners();
+      await signOut(auth).catch(()=>{});
+      currentUser = null; activeChatId = activePeerUid = activePeerName = '';
+      lastMsgCount = 0; myBlocked = new Set();
+      ['myChatsList','messagesBox','incomingRequestsList','outgoingRequestsList','blockedList'].forEach(id => { const el = $(id); if (el) el.innerHTML = ''; });
+      $('targetCodeInput').value = ''; $('meBadge').textContent = 'غير مسجل'; $('logoutBtn').style.display = 'none';
+      $('callStatus').textContent = ''; $('chatErr').textContent = ''; $('profileErr').textContent = ''; $('profileOk').textContent = '';
       showScreen('authScreen');
     };
 
     $('copyCodeBtn').onclick = async () => {
-      if (!currentUser?.uid) return;
-      try {
-        await navigator.clipboard.writeText(currentUser.uid);
-        $('copyCodeBtn').textContent = 'تم النسخ ✓';
-        setTimeout(() => $('copyCodeBtn').textContent = 'نسخ الكود', 1500);
-      } catch (_) { prompt('انسخ كودك:', currentUser.uid); }
+      if (!currentUser?.code) return;
+      try { await navigator.clipboard.writeText(currentUser.code); $('copyCodeBtn').textContent = 'تم النسخ ✓'; setTimeout(()=>$('copyCodeBtn').textContent='نسخ الكود',1500); }
+      catch { prompt('انسخ كودك:', currentUser.code); }
     };
 
-    // ============ Restore session ============
-    async function restoreSession() {
-      try {
-        const raw = localStorage.getItem(SESSION_KEY);
-        if (!raw) return;
-        const saved = JSON.parse(raw);
-        if (!saved?.phone || !saved?.passHash) return;
-        const snap = await getDoc(doc(db, 'users', saved.phone));
-        if (!snap.exists()) { clearSession(); return; }
-        const data = snap.data();
-        if (data.passHash !== saved.passHash) { clearSession(); return; }
-        enterApp(data);
-      } catch (e) {
-        console.log('restore fail', e);
-      }
-    }
-
-    // ============ Enter app ============
+    // ============ Enter App ============
     function enterApp(user) {
       cleanupListeners();
       currentUser = user;
-      $('meBadge').textContent = `${user.name} (${user.uid})`;
-      $('myCodeText').textContent = user.uid;
+      myBlocked = new Set(user.blocked || []);
+      $('meBadge').textContent = `${user.name} (${user.code})`;
+      $('myCodeText').textContent = user.code;
       $('logoutBtn').style.display = 'inline-block';
-      $('searchResultBox').innerHTML = '';
-      showScreen('mainScreen');
-      loadStatuses();
-      listenForIncomingCalls();
-      loadMyChats();
+      showScreen('mainScreen'); switchTab('chatsTab');
+      loadStatuses(); listenForIncomingCalls(); loadMyChats();
+      loadIncomingRequests(); loadOutgoingRequests(); renderBlocked();
     }
 
-    document.querySelectorAll('.tabs button').forEach(btn => {
-      btn.onclick = () => switchTab(btn.dataset.tab);
-    });
+    document.querySelectorAll('.tabs button').forEach(btn => btn.onclick = () => switchTab(btn.dataset.tab));
 
-    // ============ Search user ============
-    function renderFoundUser(u) {
-      const box = $('searchResultBox');
-      box.innerHTML = '';
-      if (!u || u.uid === currentUser.uid) {
-        $('chatErr').textContent = 'لم يتم العثور على حساب مطابق.';
-        return;
-      }
-      const el = document.createElement('div');
-      el.className = 'card';
-      const info = document.createElement('div');
-      const strong = document.createElement('strong');
-      strong.textContent = u.name;
-      const sub = document.createElement('div');
-      sub.style.fontSize = '12px';
-      sub.style.color = '#8696a0';
-      sub.textContent = 'الكود: ' + u.uid;
-      info.append(strong, sub);
-      const action = document.createElement('span');
-      action.textContent = 'فتح';
-      el.append(info, action);
-      el.onclick = () => openChat(u.uid, u.name);
-      box.appendChild(el);
-    }
-
-    $('openChatBtn').onclick = async () => {
-      $('chatErr').textContent = '';
-      $('searchResultBox').innerHTML = '';
-      const rawVal = $('targetIdInput').value.trim();
-      if (!rawVal || !currentUser) return;
-      const code = rawVal.toUpperCase().replace(/\s+/g, '');
-      if (!isValidUid(code)) {
-        $('chatErr').textContent = 'ابحث بالكود فقط. اكتب الكود كامل - مثال: ABC123';
-        return;
-      }
-      if (code === currentUser.uid) {
-        $('chatErr').textContent = 'هذا كودك انت.';
-        return;
-      }
+    // ============ Send request ============
+    $('sendRequestBtn').onclick = async () => {
+      $('chatErr').style.color = ''; $('chatErr').textContent = '';
+      if (!currentUser) return;
+      const code = $('targetCodeInput').value.trim().toUpperCase().replace(/\s+/g,'');
+      if (!isValidCode(code)) { $('chatErr').textContent = 'اكتب الكود كامل - مثال: ABC123'; return; }
+      if (code === currentUser.code) { $('chatErr').textContent = 'هذا كودك انت.'; return; }
       try {
-        const codeSnap = await getDoc(doc(db, 'codes', code));
-        if (codeSnap.exists()) { renderFoundUser(codeSnap.data()); return; }
-        const q = query(collection(db, 'users'), where('uid', '==', code));
-        const snap = await getDocs(q);
-        if (!snap.empty) renderFoundUser(snap.docs[0].data());
-        else $('chatErr').textContent = 'لا يوجد حساب بهذا الكود. تأكد من الكود كامل.';
-      } catch (e) {
-        console.error(e);
-        $('chatErr').textContent = 'خطأ بالبحث: ' + (e.code || e.message);
-      }
+        const cSnap = await getDoc(doc(db,'codes',code));
+        if (!cSnap.exists()) { $('chatErr').textContent = 'لا يوجد حساب بهذا الكود.'; return; }
+        const peerUid = cSnap.data().uid;
+        if (peerUid === currentUser.uid) { $('chatErr').textContent = 'هذا كودك انت.'; return; }
+        const peerSnap = await getDoc(doc(db,'users',peerUid));
+        if (!peerSnap.exists()) { $('chatErr').textContent = 'الحساب غير موجود.'; return; }
+        const peer = peerSnap.data();
+        if ((peer.blocked || []).includes(currentUser.uid)) { $('chatErr').textContent = 'هذا المستخدم حظرك.'; return; }
+        if (myBlocked.has(peerUid)) { $('chatErr').textContent = 'انت حاظر هذا المستخدم.'; return; }
+
+        const cid = chatIdFor(currentUser.uid, peerUid);
+        if ((await getDoc(doc(db,'chats',cid))).exists()) {
+          $('targetCodeInput').value = ''; openChat(peerUid, peer.name || code); return;
+        }
+
+        const reqId = [currentUser.uid, peerUid].sort().join('_');
+        const rSnap = await getDoc(doc(db,'chatRequests',reqId));
+        if (rSnap.exists()) {
+          const r = rSnap.data();
+          if (r.status === 'pending' && r.from === currentUser.uid) { $('chatErr').textContent = 'عندك طلب معلق - بانتظار موافقته.'; return; }
+          if (r.status === 'pending' && r.to === currentUser.uid) { $('chatErr').textContent = 'هذا الشخص أرسللك طلب - روح لتاب الطلبات.'; return; }
+        }
+
+        await setDoc(doc(db,'chatRequests',reqId), {
+          id: reqId, from: currentUser.uid, fromCode: currentUser.code, fromName: currentUser.name,
+          to: peerUid, toCode: code, toName: peer.name || code,
+          status: 'pending', createdAt: serverTimestamp()
+        });
+        $('targetCodeInput').value = '';
+        $('chatErr').style.color = '#00a884';
+        $('chatErr').textContent = 'تم إرسال الطلب ✓ بانتظار الموافقة.';
+        setTimeout(()=>{ $('chatErr').textContent=''; $('chatErr').style.color=''; }, 3000);
+      } catch (e) { console.error(e); $('chatErr').textContent = 'خطأ: ' + (e.code || e.message); }
     };
 
-    // ============ My chats list ============
+    // ============ Incoming requests ============
+    function loadIncomingRequests() {
+      if (unsubIncomingReqs) unsubIncomingReqs();
+      const q = query(collection(db,'chatRequests'), where('to','==',currentUser.uid), where('status','==','pending'));
+      unsubIncomingReqs = onSnapshot(q, (snap) => {
+        const list = $('incomingRequestsList'); list.innerHTML = ''; let count = 0;
+        snap.forEach(d => {
+          const r = d.data(); count++;
+          const el = document.createElement('div'); el.className = 'card';
+          const info = document.createElement('div'); info.className = 'info';
+          const strong = document.createElement('strong'); strong.textContent = r.fromName + ' (' + r.fromCode + ')';
+          const sub = document.createElement('div'); sub.style.cssText = 'font-size:12px;color:#8696a0;'; sub.textContent = 'طلب مراسلة جديد';
+          info.append(strong, sub);
+          const actions = document.createElement('div'); actions.className = 'req-actions';
+          const accept = document.createElement('button'); accept.textContent = 'قبول';
+          accept.onclick = async (ev) => { ev.stopPropagation(); try { await acceptRequest(r); } catch(e){ alert('خطأ: '+(e.message||e.code)); } };
+          const reject = document.createElement('button'); reject.className = 'danger'; reject.textContent = 'رفض';
+          reject.onclick = async (ev) => { ev.stopPropagation(); try { await updateDoc(doc(db,'chatRequests',r.id), { status: 'rejected', rejectedAt: serverTimestamp() }); } catch(e){ alert('خطأ: '+(e.message||e.code)); } };
+          actions.append(accept, reject); el.append(info, actions); list.appendChild(el);
+        });
+        if (count === 0) { const e = document.createElement('div'); e.className = 'empty-msg'; e.textContent = 'ما في طلبات واردة'; list.appendChild(e); }
+        const b = $('reqBadge'); b.textContent = count > 9 ? '9+' : count; b.style.display = count > 0 ? 'flex' : 'none';
+      }, (err) => console.error('incomingReqs', err));
+    }
+
+    async function acceptRequest(r) {
+      const peerSnap = await getDoc(doc(db,'users',r.from));
+      if (!peerSnap.exists()) throw new Error('الحساب غير موجود');
+      const peer = peerSnap.data();
+      if (myBlocked.has(r.from)) throw new Error('انت حاظر هذا المستخدم');
+      if ((peer.blocked || []).includes(currentUser.uid)) throw new Error('هذا المستخدم حظرك');
+      const cid = chatIdFor(currentUser.uid, r.from);
+      const names = {}; names[currentUser.uid] = currentUser.name; names[r.from] = r.fromName;
+      const batch = writeBatch(db);
+      batch.set(doc(db,'chats',cid), {
+        participants: [currentUser.uid, r.from], names,
+        lastMessage: '', lastSender: '', lastMessageAt: serverTimestamp(),
+        unread: { [currentUser.uid]: 0, [r.from]: 0 }
+      }, { merge: true });
+      batch.update(doc(db,'chatRequests',r.id), { status: 'accepted', acceptedAt: serverTimestamp() });
+      await batch.commit();
+      openChat(r.from, r.fromName);
+    }
+
+    // ============ Outgoing ============
+    function loadOutgoingRequests() {
+      if (unsubOutgoingReqs) unsubOutgoingReqs();
+      const q = query(collection(db,'chatRequests'), where('from','==',currentUser.uid), where('status','==','pending'));
+      unsubOutgoingReqs = onSnapshot(q, (snap) => {
+        const list = $('outgoingRequestsList'); list.innerHTML = ''; let count = 0;
+        snap.forEach(d => {
+          const r = d.data(); count++;
+          const el = document.createElement('div'); el.className = 'card'; el.style.cursor = 'default';
+          const info = document.createElement('div'); info.className = 'info';
+          const strong = document.createElement('strong'); strong.textContent = r.toName + ' (' + r.toCode + ')';
+          const sub = document.createElement('div'); sub.style.cssText = 'font-size:12px;color:#8696a0;'; sub.textContent = 'بانتظار الموافقة';
+          info.append(strong, sub);
+          const cancel = document.createElement('button'); cancel.className = 'danger'; cancel.textContent = 'إلغاء';
+          cancel.style.cssText = 'width:auto;padding:6px 12px;font-size:12px;';
+          cancel.onclick = async () => { try { await deleteDoc(doc(db,'chatRequests',r.id)); } catch {} };
+          el.append(info, cancel); list.appendChild(el);
+        });
+        if (count === 0) { const e = document.createElement('div'); e.className = 'empty-msg'; e.textContent = 'ما في طلبات مرسلة'; list.appendChild(e); }
+      }, (err) => console.error('outgoingReqs', err));
+    }
+
+    // ============ My chats ============
     function loadMyChats() {
       if (unsubMyChats) unsubMyChats();
-      const q = query(
-        collection(db, 'chats'),
-        where('participants', 'array-contains', currentUser.uid),
-        orderBy('lastMessageAt', 'desc')
-      );
+      const q = query(collection(db,'chats'), where('participants','array-contains',currentUser.uid), orderBy('lastMessageAt','desc'));
       unsubMyChats = onSnapshot(q, (snap) => {
-        const list = $('myChatsList');
-        list.innerHTML = '';
-        if (snap.empty) {
-          const d = document.createElement('div');
-          d.style.cssText = 'font-size:13px; color:#8696a0; text-align:center; padding:10px;';
-          d.textContent = 'لسا ما عندك محادثات. ابحث بكود حدا وبلش حكي.';
-          list.appendChild(d);
-          return;
-        }
+        const list = $('myChatsList'); list.innerHTML = '';
+        if (snap.empty) { const d = document.createElement('div'); d.className = 'empty-msg'; d.textContent = 'لسا ما عندك محادثات. اطلب مراسلة حدا بالكود.'; list.appendChild(d); return; }
         snap.forEach(d => {
           const c = d.data();
           const peerUid = (c.participants || []).find(x => x !== currentUser.uid) || '';
           const peerName = (c.names && c.names[peerUid]) || peerUid;
           const unread = (c.unread && c.unread[currentUser.uid]) || 0;
-          const el = document.createElement('div');
-          el.className = 'card';
-          const info = document.createElement('div');
-          info.style.flex = '1'; info.style.minWidth = '0';
-          const strong = document.createElement('strong');
-          strong.textContent = peerName + ' (' + peerUid + ')';
-          const prev = document.createElement('div');
-          prev.className = 'chat-preview' + (unread > 0 ? ' unread-text' : '');
-          prev.textContent = c.lastMessage
-            ? ((c.lastSender === currentUser.uid ? 'أنت: ' : '') + c.lastMessage)
-            : 'محادثة جديدة';
-          info.append(strong, prev);
-          el.appendChild(info);
-          if (unread > 0) {
-            const b = document.createElement('span');
-            b.className = 'unread-badge';
-            b.textContent = unread > 99 ? '99+' : unread;
-            el.appendChild(b);
-          }
-          el.onclick = () => openChat(peerUid, peerName);
-          list.appendChild(el);
+          const el = document.createElement('div'); el.className = 'card';
+          const info = document.createElement('div'); info.className = 'info';
+          const strong = document.createElement('strong'); strong.textContent = peerName + ' (' + peerUid + ')';
+          const prev = document.createElement('div'); prev.className = 'chat-preview' + (unread > 0 ? ' unread-text' : '');
+          prev.textContent = c.lastMessage ? ((c.lastSender === currentUser.uid ? 'أنت: ' : '') + c.lastMessage) : 'محادثة جديدة';
+          info.append(strong, prev); el.appendChild(info);
+          if (unread > 0) { const b = document.createElement('span'); b.className = 'unread-badge'; b.textContent = unread > 99 ? '99+' : unread; el.appendChild(b); }
+          el.onclick = () => openChat(peerUid, peerName); list.appendChild(el);
         });
-      }, (err) => { console.error('myChats err', err); });
+      }, (err) => console.error('myChats', err));
     }
 
     // ============ Open chat ============
     async function openChat(peerUid, peerName) {
-      activeChatId = chatIdFor(currentUser.uid, peerUid);
-      activePeerUid = peerUid;
-      activePeerName = peerName;
-      lastMsgCount = 0;
+      activeChatId = chatIdFor(currentUser.uid, peerUid); activePeerUid = peerUid; activePeerName = peerName; lastMsgCount = 0;
       $('chatPeerTitle').textContent = `${peerName} (${peerUid})`;
       showScreen('chatRoomScreen');
-
-      // ✅ تصفير unread عند فتح المحادثة
       try {
-        const chatRef = doc(db, 'chats', activeChatId);
+        const chatRef = doc(db,'chats',activeChatId);
         const snap = await getDoc(chatRef);
         if (snap.exists()) {
-          const data = snap.data();
-          const unread = { ...(data.unread || {}) };
-          unread[currentUser.uid] = 0;
+          const unread = { ...(snap.data().unread || {}) }; unread[currentUser.uid] = 0;
           await updateDoc(chatRef, { unread });
         }
-      } catch (_) {}
-
+      } catch {}
       if (unsubMsgs) unsubMsgs();
-      const q = query(collection(db, 'chats', activeChatId, 'messages'), orderBy('createdAt'));
-
+      const q = query(collection(db,'chats',activeChatId,'messages'), orderBy('createdAt'));
       unsubMsgs = onSnapshot(q, (snap) => {
-        const box = $('messagesBox');
-        box.innerHTML = '';
+        const box = $('messagesBox'); box.innerHTML = '';
         snap.forEach(d => {
-          const m = d.data();
-          const div = document.createElement('div');
-          div.className = 'msg' + (m.sender === currentUser.uid ? ' me' : '');
-          div.textContent = m.text;
-          box.appendChild(div);
+          const m = d.data(); const div = document.createElement('div');
+          div.className = 'msg' + (m.sender === currentUser.uid ? ' me' : ''); div.textContent = m.text; box.appendChild(div);
         });
         box.scrollTop = box.scrollHeight;
-
-        // ✅ تصفير unread فقط عند وصول رسالة جديدة (ليس كل snapshot)
         if (snap.size > lastMsgCount) {
           lastMsgCount = snap.size;
-          // تحقق أن آخر رسالة من الطرف الآخر
-          const msgs = snap.docs;
-          const lastMsg = msgs[msgs.length - 1]?.data();
+          const msgs = snap.docs; const lastMsg = msgs[msgs.length-1]?.data();
           if (lastMsg && lastMsg.sender !== currentUser.uid) {
-            updateDoc(doc(db, 'chats', activeChatId), {
-              ['unread.' + currentUser.uid]: 0
-            }).catch(() => {});
+            updateDoc(doc(db,'chats',activeChatId), { ['unread.'+currentUser.uid]: 0 }).catch(()=>{});
           }
         }
       });
@@ -656,10 +559,7 @@
 
     $('backToMainBtn').onclick = () => {
       if (unsubMsgs) { unsubMsgs(); unsubMsgs = null; }
-      activeChatId = null;
-      activePeerUid = null;
-      activePeerName = '';
-      lastMsgCount = 0;
+      activeChatId = activePeerUid = activePeerName = ''; lastMsgCount = 0;
       showScreen('mainScreen');
     };
 
@@ -668,309 +568,227 @@
       e.preventDefault();
       const text = $('msgInput').value.trim();
       if (!text || !activeChatId || !currentUser || !activePeerUid) return;
+      if (myBlocked.has(activePeerUid)) { alert('انت حاظر هذا المستخدم.'); return; }
+      try {
+        const peerSnap = await getDoc(doc(db,'users',activePeerUid));
+        if (peerSnap.exists() && (peerSnap.data().blocked || []).includes(currentUser.uid)) { alert('هذا المستخدم حظرك.'); return; }
+      } catch {}
       $('msgInput').value = '';
       try {
-        await addDoc(collection(db, 'chats', activeChatId, 'messages'), {
-          sender: currentUser.uid,
-          text,
-          createdAt: serverTimestamp()
-        });
-        const chatRef = doc(db, 'chats', activeChatId);
+        await addDoc(collection(db,'chats',activeChatId,'messages'), { sender: currentUser.uid, text, createdAt: serverTimestamp() });
+        const chatRef = doc(db,'chats',activeChatId);
         const snap = await getDoc(chatRef);
-        const names = {};
-        names[currentUser.uid] = currentUser.name;
-        names[activePeerUid] = activePeerName;
+        const names = {}; names[currentUser.uid] = currentUser.name; names[activePeerUid] = activePeerName;
         if (!snap.exists()) {
           await setDoc(chatRef, {
-            participants: [currentUser.uid, activePeerUid],
-            names,
-            lastMessage: text,
-            lastSender: currentUser.uid,
-            lastMessageAt: serverTimestamp(),
+            participants: [currentUser.uid, activePeerUid], names,
+            lastMessage: text, lastSender: currentUser.uid, lastMessageAt: serverTimestamp(),
             unread: { [activePeerUid]: 1, [currentUser.uid]: 0 }
           });
         } else {
           const old = snap.data();
-          const mergedNames = { ...(old.names || {}), ...names };
           await updateDoc(chatRef, {
-            lastMessage: text,
-            lastSender: currentUser.uid,
-            lastMessageAt: serverTimestamp(),
-            names: mergedNames,
-            ['unread.' + activePeerUid]: increment(1)
+            lastMessage: text, lastSender: currentUser.uid, lastMessageAt: serverTimestamp(),
+            names: { ...(old.names || {}), ...names },
+            ['unread.'+activePeerUid]: increment(1)
           });
         }
-      } catch (err) {
-        console.error(err);
-        $('msgInput').value = text;
-      }
+      } catch (err) { console.error(err); $('msgInput').value = text; }
     };
 
     // ============ Status ============
-    async function fileToBase64(file) {
-      return new Promise((res, rej) => {
-        const r = new FileReader();
-        r.onload = () => res(r.result);
-        r.onerror = () => rej(new Error('تعذر قراءة الصورة'));
-        r.readAsDataURL(file);
-      });
-    }
-
+    const fileToBase64 = (file) => new Promise((res, rej) => {
+      const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(new Error('تعذر قراءة الصورة')); r.readAsDataURL(file);
+    });
     $('postStatusBtn').onclick = async () => {
-      $('statusErr').textContent = '';
-      if (!currentUser) return;
-      const text = $('statusText').value.trim();
-      const file = $('statusFile').files[0];
-      let imgData = '';
+      $('statusErr').textContent = ''; if (!currentUser) return;
+      const text = $('statusText').value.trim(); const file = $('statusFile').files[0]; let imgData = '';
       if (file) {
-        if (file.size > MAX_IMG_SIZE) {
-          $('statusErr').textContent = `حجم الصورة كبير جداً (الحد الأقصى ${MAX_IMG_SIZE / 1024}KB).`;
-          return;
-        }
-        try {
-          imgData = await fileToBase64(file);
-          // ✅ تأكد من MIME type
-          if (!imgData.startsWith('data:image/')) {
-            $('statusErr').textContent = 'الملف ليس صورة صالحة.';
-            return;
-          }
-        } catch (e) {
-          $('statusErr').textContent = e.message;
-          return;
-        }
+        if (file.size > MAX_IMG_SIZE) { $('statusErr').textContent = `حجم الصورة كبير (الحد ${MAX_IMG_SIZE/1024}KB).`; return; }
+        try { imgData = await fileToBase64(file); if (!imgData.startsWith('data:image/')) { $('statusErr').textContent = 'الملف ليس صورة.'; return; } }
+        catch (e) { $('statusErr').textContent = e.message; return; }
       }
-      if (!text && !imgData) {
-        $('statusErr').textContent = 'اكتب نصاً أو اختر صورة.';
-        return;
-      }
+      if (!text && !imgData) { $('statusErr').textContent = 'اكتب نصاً أو اختر صورة.'; return; }
       try {
-        await addDoc(collection(db, 'statuses'), {
-          authorUid: currentUser.uid,
-          authorName: currentUser.name,
-          text,
-          imgData,
-          createdAt: serverTimestamp()
-        });
-        $('statusText').value = '';
-        $('statusFile').value = '';
-      } catch (e) {
-        console.error(e);
-        $('statusErr').textContent = 'تعذر نشر الحالة: ' + (e.code || e.message);
-      }
+        await addDoc(collection(db,'statuses'), { authorUid: currentUser.uid, authorName: currentUser.name, text, imgData, createdAt: serverTimestamp() });
+        $('statusText').value = ''; $('statusFile').value = '';
+      } catch (e) { console.error(e); $('statusErr').textContent = 'تعذر نشر الحالة: ' + (e.code || e.message); }
     };
-
     function loadStatuses() {
       if (unsubStatuses) unsubStatuses();
-      const q = query(collection(db, 'statuses'), orderBy('createdAt', 'desc'));
+      const q = query(collection(db,'statuses'), orderBy('createdAt','desc'), limit(100));
       unsubStatuses = onSnapshot(q, (snap) => {
-        const list = $('statusList');
-        list.innerHTML = '';
+        const list = $('statusList'); list.innerHTML = '';
         snap.forEach(d => {
-          const s = d.data();
-          const card = document.createElement('div');
-          card.className = 'card';
-          card.style.display = 'block';
-          const title = document.createElement('strong');
-          title.textContent = `${s.authorName} (${s.authorUid})`;
-          card.appendChild(title);
-          if (s.text) {
-            const p = document.createElement('p');
-            p.style.marginTop = '6px';
-            p.textContent = s.text;
-            card.appendChild(p);
-          }
+          const s = d.data(); const card = document.createElement('div'); card.className = 'card'; card.style.display = 'block'; card.style.cursor = 'default';
+          const title = document.createElement('strong'); title.textContent = `${s.authorName} (${s.authorUid})`; card.appendChild(title);
+          if (s.text) { const p = document.createElement('p'); p.style.marginTop = '6px'; p.textContent = s.text; card.appendChild(p); }
           if (s.imgData && typeof s.imgData === 'string' && s.imgData.startsWith('data:image/')) {
-            const img = document.createElement('img');
-            img.className = 'status-img';
-            img.src = s.imgData;
-            card.appendChild(img);
+            const img = document.createElement('img'); img.className = 'status-img'; img.src = s.imgData; card.appendChild(img);
           }
           list.appendChild(card);
         });
       });
     }
 
+    // ============ Profile: change code ============
+    $('changeCodeBtn').onclick = async () => {
+      $('profileErr').textContent = ''; $('profileOk').textContent = '';
+      const newCode = $('newCodeInput').value.trim().toUpperCase().replace(/\s+/g,'');
+      if (!isValidCode(newCode)) { $('profileErr').textContent = 'الكود لازم 3 أحرف + 3 أرقام - مثال ABC123'; return; }
+      if (newCode === currentUser.code) { $('profileErr').textContent = 'هذا كودك الحالي.'; return; }
+      try {
+        if ((await getDoc(doc(db,'codes',newCode))).exists()) { $('profileErr').textContent = 'هذا الكود مستخدم.'; return; }
+        const batch = writeBatch(db);
+        batch.delete(doc(db,'codes',currentUser.code));
+        batch.set(doc(db,'codes',newCode), { uid: currentUser.uid, code: newCode, name: currentUser.name });
+        batch.update(doc(db,'users',currentUser.uid), { code: newCode });
+        await batch.commit();
+        currentUser.code = newCode;
+        $('meBadge').textContent = `${currentUser.name} (${newCode})`;
+        $('myCodeText').textContent = newCode;
+        $('newCodeInput').value = ''; $('profileOk').textContent = 'تم تغيير الكود ✓';
+        setTimeout(()=>$('profileOk').textContent='', 2500);
+      } catch (e) { console.error(e); $('profileErr').textContent = 'خطأ: ' + (e.code || e.message); }
+    };
+
+    // ============ Blocks ============
+    function renderBlocked() {
+      const list = $('blockedList'); list.innerHTML = '';
+      if (myBlocked.size === 0) { const e = document.createElement('div'); e.className = 'empty-msg'; e.textContent = 'ما في محظورين'; list.appendChild(e); return; }
+      myBlocked.forEach(uid => {
+        const el = document.createElement('div'); el.className = 'blocked-item';
+        const span = document.createElement('span'); span.textContent = uid;
+        const btn = document.createElement('button'); btn.className = 'secondary'; btn.textContent = 'إلغاء الحظر';
+        btn.style.cssText = 'width:auto;padding:6px 12px;font-size:12px;';
+        btn.onclick = async () => { try { await updateDoc(doc(db,'users',currentUser.uid), { blocked: arrayRemove(uid) }); myBlocked.delete(uid); renderBlocked(); } catch(e){ alert('خطأ: '+(e.message||e.code)); } };
+        el.append(span, btn); list.appendChild(el);
+      });
+    }
+    $('blockBtn').onclick = async () => {
+      $('profileErr').textContent = '';
+      const code = $('blockCodeInput').value.trim().toUpperCase().replace(/\s+/g,'');
+      if (!isValidCode(code)) { $('profileErr').textContent = 'اكتب الكود كامل.'; return; }
+      try {
+        const cSnap = await getDoc(doc(db,'codes',code));
+        if (!cSnap.exists()) { $('profileErr').textContent = 'لا يوجد حساب بهذا الكود.'; return; }
+        const peerUid = cSnap.data().uid;
+        if (peerUid === currentUser.uid) { $('profileErr').textContent = 'ما فيك تحظر نفسك.'; return; }
+        if (myBlocked.has(peerUid)) { $('profileErr').textContent = 'محظور أصلاً.'; return; }
+        await updateDoc(doc(db,'users',currentUser.uid), { blocked: arrayUnion(peerUid) });
+        myBlocked.add(peerUid); $('blockCodeInput').value = ''; renderBlocked();
+        $('profileOk').textContent = 'تم الحظر ✓'; setTimeout(()=>$('profileOk').textContent='', 2000);
+      } catch (e) { console.error(e); $('profileErr').textContent = 'خطأ: ' + (e.code || e.message); }
+    };
+    $('blockPeerBtn').onclick = async () => {
+      if (!activePeerUid) return;
+      if (!confirm('بدك تحظر هذا المستخدم؟')) return;
+      try { await updateDoc(doc(db,'users',currentUser.uid), { blocked: arrayUnion(activePeerUid) }); myBlocked.add(activePeerUid); alert('تم الحظر.'); }
+      catch (e) { alert('خطأ: ' + (e.message || e.code)); }
+    };
+
     // ============ Calls ============
     function listenForIncomingCalls() {
       if (unsubIncomingCalls) unsubIncomingCalls();
-      const q = query(collection(db, 'calls'), where('to', '==', currentUser.uid));
+      const q = query(collection(db,'calls'), where('to','==',currentUser.uid));
       unsubIncomingCalls = onSnapshot(q, (snap) => {
         snap.docChanges().forEach((change) => {
           const data = change.doc.data();
-          if ((change.type === 'added' || change.type === 'modified') &&
-              data.offer && !data.answer && !pc && !pendingIncomingCall) {
+          if ((change.type === 'added' || change.type === 'modified') && data.offer && !data.answer && !pc && !pendingIncomingCall) {
+            if (myBlocked.has(data.from)) return;
             pendingIncomingCall = { id: change.doc.id, ...data };
             $('incomingCallText').textContent = `مكالمة واردة من ${data.from}`;
             $('incomingCallBanner').classList.add('active');
           }
           if (change.type === 'removed' && pendingIncomingCall?.id === change.doc.id) {
-            $('incomingCallBanner').classList.remove('active');
-            pendingIncomingCall = null;
+            $('incomingCallBanner').classList.remove('active'); pendingIncomingCall = null;
           }
         });
       });
     }
-
     $('startCallBtn').onclick = async () => {
       $('callStatus').textContent = '';
-      const peer = $('callPeerId').value.trim().toUpperCase();
-      if (!peer || !currentUser) {
-        $('callStatus').textContent = 'أدخل كود الطرف الآخر.';
-        return;
-      }
-      if (!isValidUid(peer)) {
-        $('callStatus').textContent = 'صيغة الكود غلط (مثال: ABC123)';
-        return;
-      }
-      if (peer === currentUser.uid) {
-        $('callStatus').textContent = 'لا يمكنك الاتصال بنفسك.';
-        return;
-      }
+      const peerCode = $('callPeerCode').value.trim().toUpperCase().replace(/\s+/g,'');
+      if (!peerCode || !currentUser) { $('callStatus').textContent = 'أدخل كود الطرف الآخر.'; return; }
+      if (!isValidCode(peerCode)) { $('callStatus').textContent = 'صيغة الكود غلط (مثال: ABC123)'; return; }
+      if (peerCode === currentUser.code) { $('callStatus').textContent = 'لا يمكنك الاتصال بنفسك.'; return; }
       try {
+        const cSnap = await getDoc(doc(db,'codes',peerCode));
+        if (!cSnap.exists()) { $('callStatus').textContent = 'لا يوجد حساب بهذا الكود.'; return; }
+        const peerUid = cSnap.data().uid;
+        if (myBlocked.has(peerUid)) { $('callStatus').textContent = 'انت حاظر هذا المستخدم.'; return; }
+        const peerSnap = await getDoc(doc(db,'users',peerUid));
+        if (peerSnap.exists() && (peerSnap.data().blocked || []).includes(currentUser.uid)) { $('callStatus').textContent = 'هذا المستخدم حظرك.'; return; }
         await cleanupCall(false);
-        activeCallId = chatIdFor(currentUser.uid, peer);
-        const callDocRef = doc(db, 'calls', activeCallId);
-        const callerCandidatesCol = collection(db, 'calls', activeCallId, 'callerCandidates');
-        const calleeCandidatesCol = collection(db, 'calls', activeCallId, 'calleeCandidates');
-
+        activeCallId = chatIdFor(currentUser.uid, peerUid);
+        const callDocRef = doc(db,'calls',activeCallId);
+        const callerCandidatesCol = collection(db,'calls',activeCallId,'callerCandidates');
+        const calleeCandidatesCol = collection(db,'calls',activeCallId,'calleeCandidates');
         pc = new RTCPeerConnection(RTC_CONFIG);
         const stream = await ensureLocalStream();
         stream.getTracks().forEach(t => pc.addTrack(t, stream));
         pc.ontrack = (e) => { $('remoteVideo').srcObject = e.streams[0]; };
-        pc.onconnectionstatechange = () => {
-          if (pc?.connectionState === 'failed' || pc?.connectionState === 'disconnected') {
-            $('callStatus').textContent = 'انقطع الاتصال.';
-          }
-        };
-        pc.onicecandidate = (e) => {
-          if (e.candidate) addDoc(callerCandidatesCol, e.candidate.toJSON()).catch(() => {});
-        };
-
-        const offer = await pc.createOffer();
-        await pc.setLocalDescription(offer);
-
-        // ✅ merge + reset answer لتفادي مشاكل call قديم
-        await setDoc(callDocRef, {
-          offer: { type: offer.type, sdp: offer.sdp },
-          from: currentUser.uid,
-          to: peer,
-          answer: null,
-          createdAt: serverTimestamp()
-        }, { merge: true });
-
-        $('callStatus').textContent = `جاري الاتصال بـ ${peer}...`;
-
-        // ✅ timeout للمكالمة
-        callTimeout = setTimeout(async () => {
-          if (activeCallId && pc && !pc.currentRemoteDescription) {
-            $('callStatus').textContent = 'لا يوجد رد - تم الإلغاء.';
-            await cleanupCall(true);
-          }
-        }, CALL_TIMEOUT_MS);
-
+        pc.onconnectionstatechange = () => { if (pc?.connectionState === 'failed' || pc?.connectionState === 'disconnected') $('callStatus').textContent = 'انقطع الاتصال.'; };
+        pc.onicecandidate = (e) => { if (e.candidate) addDoc(callerCandidatesCol, e.candidate.toJSON()).catch(()=>{}); };
+        const offer = await pc.createOffer(); await pc.setLocalDescription(offer);
+        await setDoc(callDocRef, { offer: { type: offer.type, sdp: offer.sdp }, from: currentUser.uid, to: peerUid, answer: null, createdAt: serverTimestamp() }, { merge: true });
+        $('callStatus').textContent = `جاري الاتصال بـ ${peerCode}...`;
+        callTimeout = setTimeout(async () => { if (activeCallId && pc && !pc.currentRemoteDescription) { $('callStatus').textContent = 'لا يوجد رد - تم الإلغاء.'; await cleanupCall(true); } }, CALL_TIMEOUT_MS);
         unsubCallDoc = onSnapshot(callDocRef, async (snap) => {
           const data = snap.data();
-          if (!data) {
-            $('callStatus').textContent = 'تم إنهاء المكالمة.';
-            await cleanupCall(false);
-            return;
-          }
+          if (!data) { $('callStatus').textContent = 'تم إنهاء المكالمة.'; await cleanupCall(false); return; }
           if (!pc?.currentRemoteDescription && data.answer) {
             if (callTimeout) { clearTimeout(callTimeout); callTimeout = null; }
             await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
-            $('callStatus').textContent = `متصل مع ${peer}`;
+            $('callStatus').textContent = `متصل مع ${peerCode}`;
           }
         });
-
         unsubRemoteCandidates = onSnapshot(calleeCandidatesCol, (snap) => {
-          snap.docChanges().forEach((change) => {
-            if (change.type === 'added' && pc && pc.currentRemoteDescription) {
-              pc.addIceCandidate(new RTCIceCandidate(change.doc.data())).catch(() => {});
-            }
-          });
+          snap.docChanges().forEach((change) => { if (change.type === 'added' && pc && pc.currentRemoteDescription) pc.addIceCandidate(new RTCIceCandidate(change.doc.data())).catch(()=>{}); });
         });
-      } catch (e) {
-        $('callStatus').textContent = e.message || 'تعذر بدء المكالمة.';
-        await cleanupCall(true);
-      }
+      } catch (e) { $('callStatus').textContent = e.message || 'تعذر بدء المكالمة.'; await cleanupCall(true); }
     };
-
     $('acceptCallBtn').onclick = async () => {
       if (!pendingIncomingCall || !currentUser) return;
       const incoming = pendingIncomingCall;
-      $('incomingCallBanner').classList.remove('active');
-      showScreen('mainScreen');
-      switchTab('callTab');
+      $('incomingCallBanner').classList.remove('active'); showScreen('mainScreen'); switchTab('callTab');
       try {
-        await cleanupCall(false);
-        activeCallId = incoming.id;
-        const callDocRef = doc(db, 'calls', activeCallId);
-        const callerCandidatesCol = collection(db, 'calls', activeCallId, 'callerCandidates');
-        const calleeCandidatesCol = collection(db, 'calls', activeCallId, 'calleeCandidates');
-
+        await cleanupCall(false); activeCallId = incoming.id;
+        const callDocRef = doc(db,'calls',activeCallId);
+        const callerCandidatesCol = collection(db,'calls',activeCallId,'callerCandidates');
+        const calleeCandidatesCol = collection(db,'calls',activeCallId,'calleeCandidates');
         pc = new RTCPeerConnection(RTC_CONFIG);
         const stream = await ensureLocalStream();
         stream.getTracks().forEach(t => pc.addTrack(t, stream));
         pc.ontrack = (e) => { $('remoteVideo').srcObject = e.streams[0]; };
-        pc.onconnectionstatechange = () => {
-          if (pc?.connectionState === 'failed' || pc?.connectionState === 'disconnected') {
-            $('callStatus').textContent = 'انقطع الاتصال.';
-          }
-        };
-        pc.onicecandidate = (e) => {
-          if (e.candidate) addDoc(calleeCandidatesCol, e.candidate.toJSON()).catch(() => {});
-        };
-
+        pc.onconnectionstatechange = () => { if (pc?.connectionState === 'failed' || pc?.connectionState === 'disconnected') $('callStatus').textContent = 'انقطع الاتصال.'; };
+        pc.onicecandidate = (e) => { if (e.candidate) addDoc(calleeCandidatesCol, e.candidate.toJSON()).catch(()=>{}); };
         await pc.setRemoteDescription(new RTCSessionDescription(incoming.offer));
-        const answer = await pc.createAnswer();
-        await pc.setLocalDescription(answer);
-
-        await setDoc(callDocRef, {
-          answer: { type: answer.type, sdp: answer.sdp }
-        }, { merge: true });
-
+        const answer = await pc.createAnswer(); await pc.setLocalDescription(answer);
+        await setDoc(callDocRef, { answer: { type: answer.type, sdp: answer.sdp } }, { merge: true });
         $('callStatus').textContent = `متصل مع ${incoming.from}`;
-
         unsubRemoteCandidates = onSnapshot(callerCandidatesCol, (snap) => {
-          snap.docChanges().forEach((change) => {
-            if (change.type === 'added' && pc && pc.currentRemoteDescription) {
-              pc.addIceCandidate(new RTCIceCandidate(change.doc.data())).catch(() => {});
-            }
-          });
+          snap.docChanges().forEach((change) => { if (change.type === 'added' && pc && pc.currentRemoteDescription) pc.addIceCandidate(new RTCIceCandidate(change.doc.data())).catch(()=>{}); });
         });
-
-        unsubCallDoc = onSnapshot(callDocRef, async (snap) => {
-          if (!snap.exists()) {
-            $('callStatus').textContent = 'تم إنهاء المكالمة.';
-            await cleanupCall(false);
-          }
-        });
-      } catch (e) {
-        $('callStatus').textContent = e.message || 'تعذر الرد على المكالمة.';
-        await cleanupCall(true);
-      }
+        unsubCallDoc = onSnapshot(callDocRef, async (snap) => { if (!snap.exists()) { $('callStatus').textContent = 'تم إنهاء المكالمة.'; await cleanupCall(false); } });
+      } catch (e) { $('callStatus').textContent = e.message || 'تعذر الرد.'; await cleanupCall(true); }
     };
-
     $('rejectCallBtn').onclick = async () => {
       if (!pendingIncomingCall) return;
       const callId = pendingIncomingCall.id;
-      $('incomingCallBanner').classList.remove('active');
-      pendingIncomingCall = null;
-      try { await deleteDoc(doc(db, 'calls', callId)); } catch (_) {}
+      $('incomingCallBanner').classList.remove('active'); pendingIncomingCall = null;
+      try { await deleteDoc(doc(db,'calls',callId)); } catch {}
     };
+    $('hangupBtn').onclick = async () => { await cleanupCall(true); $('callStatus').textContent = 'تم إنهاء المكالمة.'; };
 
-    $('hangupBtn').onclick = async () => {
-      await cleanupCall(true);
-      $('callStatus').textContent = 'تم إنهاء المكالمة.';
-    };
-
-    // ============ Init ============
-    restoreSession();
-  </script>
-  <script>
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
-    }
+    // Auto-login إذا كان مسجل أصلاً
+    onAuthStateChanged(auth, async (u) => {
+      if (!u || currentUser) return; // لا تعيد الدخول إذا already inside
+      try {
+        const snap = await getDoc(doc(db,'users',u.uid));
+        if (snap.exists()) enterApp(snap.data());
+      } catch (e) { console.error('auto-login', e); }
+    });
   </script>
 </body>
 </html>
