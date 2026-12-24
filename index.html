@@ -82,8 +82,6 @@
     .composer { display: flex; gap: 6px; padding: 8px; background: var(--navy); border-top: 2px solid var(--yellow); align-items: center; }
     .composer input { flex: 1; }
     .composer .icon-btn { width: 42px; height: 42px; flex-shrink: 0; }
-    .call-bar { display: none; gap: 8px; padding: 10px; background: var(--panel); align-items: center; justify-content: space-between; flex-wrap: wrap; }
-    .call-bar.active { display: flex; }
     video { width: 48%; max-width: 240px; height: 140px; border-radius: 8px; background: #000; object-fit: cover; border: 1px solid var(--border); }
     .status-img { width: 100%; max-height: 240px; object-fit: cover; border-radius: 10px; margin-top: 8px; }
     .err { color: #ff6b6b; font-size: 13px; min-height: 18px; word-break: break-word; }
@@ -137,6 +135,71 @@
     .search-bar { padding: 8px 12px; }
     .search-bar input { width: 100%; }
     .sound-toggle { width: auto; padding: 6px 12px; font-size: 12px; }
+
+    /* ====== CALL SCREEN ====== */
+    #callOverlay {
+      position: fixed; inset: 0; background: #000; z-index: 500; display: none; flex-direction: column;
+      width: 100%; height: 100dvh;
+    }
+    #callOverlay.active { display: flex; }
+    #callOverlay .call-header {
+      position: absolute; top: 0; left: 0; right: 0; z-index: 3; padding: 14px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: linear-gradient(to bottom, rgba(0,0,0,.65), transparent);
+      color: #fff;
+    }
+    #callOverlay .call-header .call-user {
+      display: flex; align-items: center; gap: 10px; min-width: 0;
+    }
+    #callOverlay .call-header .call-user strong {
+      font-size: 18px; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    #callOverlay .call-header .call-status {
+      font-size: 12px; color: #f5c542; margin-top: 2px;
+    }
+    #callOverlay .call-badge {
+      font-size: 11px; padding: 4px 10px; border-radius: 999px;
+      background: rgba(245,197,66,.2); color: #f5c542; border: 1px solid #f5c542;
+      white-space: nowrap;
+    }
+    #callOverlay .remote-video {
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000;
+    }
+    #callOverlay .local-video {
+      position: absolute; bottom: 120px; left: 14px; width: 110px; height: 150px;
+      border-radius: 12px; border: 2px solid #f5c542; object-fit: cover; z-index: 3;
+      background: #000; box-shadow: 0 4px 12px rgba(0,0,0,.5);
+    }
+    #callOverlay .call-remote-avatar {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 16px; z-index: 1;
+      background: radial-gradient(circle at center, #162a4a, #0a1628);
+    }
+    #callOverlay .call-remote-avatar .avatar {
+      width: 120px; height: 120px; font-size: 52px; background: #f5c542; color: #0a1628;
+      box-shadow: 0 0 0 6px rgba(245,197,66,.25);
+    }
+    #callOverlay .call-remote-avatar .name {
+      font-size: 24px; font-weight: 700; color: #fff;
+    }
+    #callOverlay .call-remote-avatar .state {
+      font-size: 14px; color: #8fa3c0;
+    }
+    #callOverlay .call-controls {
+      position: absolute; bottom: 0; left: 0; right: 0; z-index: 4;
+      padding: 20px; display: flex; justify-content: center; gap: 22px;
+      background: linear-gradient(to top, rgba(0,0,0,.75), transparent);
+    }
+    .call-ctrl {
+      width: 62px; height: 62px; border-radius: 50%; border: none; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; font-size: 26px;
+      color: #fff; background: rgba(255,255,255,.18); backdrop-filter: blur(6px);
+      transition: transform .1s;
+    }
+    .call-ctrl:active { transform: scale(.92); }
+    .call-ctrl.danger { background: #e74c3c; }
+    .call-ctrl.toggle-off { background: rgba(231,76,60,.75); }
+    .call-ctrl.accept { background: #22c55e; }
   </style>
 </head>
 <body>
@@ -146,6 +209,33 @@
     <button id="pinUnlockBtn">فتح</button>
     <div class="err" id="pinErr"></div>
   </div>
+
+  <!-- ====== CALL OVERLAY (ملء الشاشة) ====== -->
+  <div id="callOverlay">
+    <div class="call-header">
+      <div class="call-user">
+        <div class="avatar sm" id="callPeerAvatar" style="background:#3498db;">?</div>
+        <div>
+          <strong id="callPeerName">—</strong>
+          <div class="call-status" id="callStatus">—</div>
+        </div>
+      </div>
+      <div class="call-badge" id="callTypeBadge">📞 مكالمة</div>
+    </div>
+    <div class="call-remote-avatar" id="callRemoteAvatar">
+      <div class="avatar" id="callBigAvatar">?</div>
+      <div class="name" id="callBigName">—</div>
+      <div class="state" id="callBigState">جاري الاتصال...</div>
+    </div>
+    <video id="remoteVideo" class="remote-video" autoplay playsinline style="display:none;"></video>
+    <video id="localVideo" class="local-video" autoplay muted playsinline style="display:none;"></video>
+    <div class="call-controls" id="callControls">
+      <button id="toggleMicBtn" class="call-ctrl" title="كتم الميكروفون">🎙️</button>
+      <button id="toggleCamBtn" class="call-ctrl" title="إيقاف الكاميرا">📹</button>
+      <button id="hangupBtn" class="call-ctrl danger" title="إنهاء">📞</button>
+    </div>
+  </div>
+
   <div class="app">
     <header>
       <div class="brand">Chat</div>
@@ -230,14 +320,11 @@
         <div style="padding:12px; display:flex; flex-direction:column; gap:10px;">
           <input id="callPeerCode" placeholder="كود الطرف الآخر - مثال ABC123" />
           <div style="display:flex; gap:8px;">
-            <button id="startCallBtn" type="button">بدء مكالمة</button>
-            <button id="hangupBtn" type="button" class="danger">إنهاء</button>
+            <button id="startVideoCallBtn" type="button">🎥 مكالمة فيديو</button>
+            <button id="startAudioCallBtn" type="button" class="secondary">🎙️ مكالمة صوتية</button>
           </div>
-          <div class="err" id="callStatus"></div>
-          <div class="call-bar active" style="background:transparent; padding:0;">
-            <video id="localVideo" autoplay muted playsinline></video>
-            <video id="remoteVideo" autoplay playsinline></video>
-          </div>
+          <button id="hangupBtn2" type="button" class="danger" style="display:none;">إنهاء</button>
+          <div class="hint">أدخل الكود واضغط للاتصال. يمكنك أيضاً الاتصال من داخل أي محادثة عبر زر الكاميرا/الميكروفون في الأعلى.</div>
         </div>
       </div>
       <div class="screen" id="profileTab">
@@ -289,6 +376,8 @@
           <div class="avatar sm" id="chatPeerAvatar" style="background:#3498db;">?</div>
           <strong id="chatPeerTitle" style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">محادثة</strong>
         </div>
+        <button id="callVideoFromChatBtn" type="button" class="secondary" style="width:auto; padding:6px 8px; font-size:14px;" title="مكالمة فيديو">🎥</button>
+        <button id="callAudioFromChatBtn" type="button" class="secondary" style="width:auto; padding:6px 8px; font-size:14px;" title="مكالمة صوتية">🎙️</button>
         <button id="mutePeerBtn" type="button" class="secondary" style="width:auto; padding:6px 8px; font-size:11px;">🔕</button>
         <button id="blockPeerBtn" type="button" class="danger" style="width:auto; padding:6px 10px; font-size:11px;">حظر</button>
       </div>
@@ -353,6 +442,10 @@
     let pinCode = localStorage.getItem('pin_code') || '';
     let notifEnabled = localStorage.getItem('notif_enabled') !== 'false';
 
+    // Call state
+    let currentCallType = 'video'; // 'video' | 'audio'
+    let micMuted = false, camOff = false;
+
     const $ = (id) => document.getElementById(id);
     const isValidCode = (c) => CODE_REGEX.test(String(c || ''));
     const normalizeName = (r) => String(r || '').replace(/\s+/g, ' ').trim().toLowerCase();
@@ -364,7 +457,17 @@
     const toast = (msg) => { const t = $('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'), 2500); };
     const fmtTime = (ts) => { if (!ts) return ''; const d = ts.toDate ? ts.toDate() : new Date(ts); return d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }); };
 
-    // ===== NOTIFICATIONS (Local) =====
+    // ===== LAST CHAT PERSISTENCE =====
+    const LAST_CHAT_KEY = 'last_chat_v1';
+    function saveLastChat(peerUid, peerName, peerCode, peerColor) {
+      try { localStorage.setItem(LAST_CHAT_KEY, JSON.stringify({ peerUid, peerName, peerCode, peerColor })); } catch {}
+    }
+    function clearLastChat() { try { localStorage.removeItem(LAST_CHAT_KEY); } catch {} }
+    function getLastChat() {
+      try { return JSON.parse(localStorage.getItem(LAST_CHAT_KEY) || 'null'); } catch { return null; }
+    }
+
+    // ===== NOTIFICATIONS =====
     async function requestNotifPermission() {
       if (!('Notification' in window)) return;
       if (Notification.permission === 'granted') return;
@@ -374,7 +477,6 @@
         if (perm === 'granted') toast('✅ تم تفعيل الإشعارات');
       } catch (e) { console.warn('notif perm', e); }
     }
-
     function showLocalNotification(title, body, chatId = null, tag = null) {
       if (!notifEnabled) return;
       if (!('Notification' in window)) return;
@@ -382,12 +484,9 @@
       if (document.visibilityState === 'visible' && document.hasFocus()) return;
       try {
         const opts = {
-          body: body || '',
-          icon: 'icon-192.png',
-          badge: 'icon-192.png',
+          body: body || '', icon: 'icon-192.png', badge: 'icon-192.png',
           vibrate: vibrationEnabled ? [200, 100, 200] : undefined,
-          tag: tag || ('msg-' + Date.now()),
-          renotify: true,
+          tag: tag || ('msg-' + Date.now()), renotify: true,
           data: { chatId, url: location.href }
         };
         const n = new Notification(title, opts);
@@ -401,40 +500,26 @@
         };
       } catch (e) { console.warn('showNotif', e); }
     }
-
     function updateNotifBtn() {
-      const b = $('notifPermBtn');
-      if (!b) return;
-      if (!('Notification' in window)) {
-        b.textContent = '🔔 الإشعارات: غير مدعومة';
-        b.disabled = true;
-        return;
-      }
-      if (Notification.permission === 'denied') {
-        b.textContent = '🔔 الإشعارات: مرفوضة من المتصفح';
-        return;
-      }
+      const b = $('notifPermBtn'); if (!b) return;
+      if (!('Notification' in window)) { b.textContent = '🔔 الإشعارات: غير مدعومة'; b.disabled = true; return; }
+      if (Notification.permission === 'denied') { b.textContent = '🔔 الإشعارات: مرفوضة من المتصفح'; return; }
       b.textContent = notifEnabled ? '🔔 الإشعارات: مفعل' : '🔔 الإشعارات: مكتوم';
     }
-
     $('notifPermBtn') && ($('notifPermBtn').onclick = async () => {
       if (!notifEnabled) {
-        notifEnabled = true;
-        localStorage.setItem('notif_enabled', 'true');
-        await requestNotifPermission();
+        notifEnabled = true; localStorage.setItem('notif_enabled', 'true'); await requestNotifPermission();
       } else {
         if (Notification.permission !== 'granted') {
           await requestNotifPermission();
           if (Notification.permission !== 'granted') { updateNotifBtn(); return; }
         }
-        notifEnabled = false;
-        localStorage.setItem('notif_enabled', 'false');
-        toast('تم كتم الإشعارات');
+        notifEnabled = false; localStorage.setItem('notif_enabled', 'false'); toast('تم كتم الإشعارات');
       }
       updateNotifBtn();
     });
 
-    // ===== دالة إنشاء/ضمان وجود وثيقة المحادثة لدى الطرفين =====
+    // ===== ENSURE CHAT DOC =====
     async function ensureChatDoc(peerUid, peerName, peerCode) {
       if (!currentUser || !peerUid) return null;
       const cid = chatIdFor(currentUser.uid, peerUid);
@@ -445,11 +530,9 @@
         const codes = {}; codes[currentUser.uid] = currentUser.code; codes[peerUid] = peerCode || '';
         if (!snap.exists()) {
           await setDoc(chatRef, {
-            participants: [currentUser.uid, peerUid],
-            names, codes,
+            participants: [currentUser.uid, peerUid], names, codes,
             lastMessage: '', lastSender: '', lastMessageAt: serverTimestamp(),
-            unread: { [currentUser.uid]: 0, [peerUid]: 0 },
-            createdAt: serverTimestamp()
+            unread: { [currentUser.uid]: 0, [peerUid]: 0 }, createdAt: serverTimestamp()
           });
         } else {
           const old = snap.data();
@@ -463,13 +546,12 @@
       } catch (e) { console.error('ensureChatDoc', e); return null; }
     }
 
-    // ===== ثيم فاتح/ليلي =====
+    // ===== THEME =====
     if (localStorage.getItem('theme') === 'light') document.body.classList.add('light');
     $('themeToggleBtn').onclick = () => {
       document.body.classList.toggle('light');
       localStorage.setItem('theme', document.body.classList.contains('light') ? 'light' : 'dark');
     };
-
     $('togglePassBtn').onclick = () => {
       const p = $('passInput');
       p.type = p.type === 'password' ? 'text' : 'password';
@@ -487,34 +569,23 @@
     $('copyNewCodeBtn').onclick = async () => { const c = $('newCodeText').textContent; try { await navigator.clipboard.writeText(c); $('copyNewCodeBtn').textContent = 'تم النسخ ✓'; } catch { prompt('انسخ كودك:', c); } };
     $('codeModal').onclick = (e) => { if (e.target.id === 'codeModal') hideCodeModal(); };
 
-    // ===== AUTH TABS =====
+    // ===== AUTH =====
     $('tabLoginBtn').onclick = () => {
-      authMode = 'login';
-      $('tabLoginBtn').classList.add('active'); $('tabSignupBtn').classList.remove('active');
-      $('nameInput').style.display = 'none';
-      $('authBtn').textContent = 'دخول';
-      $('authErr').textContent = ''; $('authOk').textContent = '';
-      $('forgotPassBtn').style.display = 'block';
+      authMode = 'login'; $('tabLoginBtn').classList.add('active'); $('tabSignupBtn').classList.remove('active');
+      $('nameInput').style.display = 'none'; $('authBtn').textContent = 'دخول';
+      $('authErr').textContent = ''; $('authOk').textContent = ''; $('forgotPassBtn').style.display = 'block';
     };
     $('tabSignupBtn').onclick = () => {
-      authMode = 'signup';
-      $('tabSignupBtn').classList.add('active'); $('tabLoginBtn').classList.remove('active');
-      $('nameInput').style.display = 'block';
-      $('authBtn').textContent = 'إنشاء حساب';
-      $('authErr').textContent = ''; $('authOk').textContent = '';
-      $('forgotPassBtn').style.display = 'none';
+      authMode = 'signup'; $('tabSignupBtn').classList.add('active'); $('tabLoginBtn').classList.remove('active');
+      $('nameInput').style.display = 'block'; $('authBtn').textContent = 'إنشاء حساب';
+      $('authErr').textContent = ''; $('authOk').textContent = ''; $('forgotPassBtn').style.display = 'none';
     };
-
     $('forgotPassBtn').onclick = async () => {
       const email = $('emailInput').value.trim().toLowerCase();
       if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { $('authErr').textContent = 'أدخل بريدك أولاً في خانة البريد.'; return; }
-      try {
-        await sendPasswordResetEmail(auth, email);
-        $('authOk').textContent = '✅ تم إرسال رابط استرجاع إلى بريدك.';
-        $('authErr').textContent = '';
-      } catch (e) { $('authErr').textContent = 'خطأ: ' + (e.code || e.message); }
+      try { await sendPasswordResetEmail(auth, email); $('authOk').textContent = '✅ تم إرسال رابط استرجاع إلى بريدك.'; $('authErr').textContent = ''; }
+      catch (e) { $('authErr').textContent = 'خطأ: ' + (e.code || e.message); }
     };
-
     async function ensureProfileForAuthUser(authUser, nameInputValue) {
       const existing = await getDoc(doc(db,'users',authUser.uid));
       if (existing.exists()) return { profile: existing.data(), isNew: false };
@@ -530,7 +601,6 @@
       await batch.commit();
       return { profile, isNew: true };
     }
-
     $('authBtn').onclick = async () => {
       $('authErr').textContent = ''; $('authOk').textContent = '';
       const email = $('emailInput').value.trim().toLowerCase();
@@ -551,60 +621,41 @@
           if (name.length < 3) { $('authErr').textContent = 'أدخل اسم فريد (3 أحرف على الأقل).'; btn.disabled = false; btn.textContent = 'إنشاء حساب'; return; }
           let cred;
           try { cred = await createUserWithEmailAndPassword(auth, email, pass); }
-          catch (e) {
-            if (e.code === 'auth/email-already-in-use') cred = await signInWithEmailAndPassword(auth, email, pass);
-            else throw e;
-          }
+          catch (e) { if (e.code === 'auth/email-already-in-use') cred = await signInWithEmailAndPassword(auth, email, pass); else throw e; }
           const res = await ensureProfileForAuthUser(cred.user, name);
           enterApp(res.profile);
           if (res.isNew) showCodeModal(res.profile.code);
         }
       } catch (e) {
         const map = {
-          'auth/email-already-in-use': 'هذا البريد مستخدم مسبقاً.',
-          'auth/invalid-email': 'البريد غير صحيح.',
-          'auth/weak-password': 'كلمة المرور ضعيفة (6 أحرف على الأقل).',
-          'auth/user-not-found': 'لا يوجد حساب بهذا البريد.',
-          'auth/wrong-password': 'كلمة المرور خاطئة.',
-          'auth/invalid-credential': 'البريد أو كلمة المرور خاطئة.',
-          'auth/too-many-requests': 'محاولات كثيرة - جرّب لاحقاً.',
-          'permission-denied': 'القواعد تمنع العملية - تأكد من نشر القواعد المفتوحة.'
+          'auth/email-already-in-use': 'هذا البريد مستخدم مسبقاً.', 'auth/invalid-email': 'البريد غير صحيح.',
+          'auth/weak-password': 'كلمة المرور ضعيفة (6 أحرف على الأقل).', 'auth/user-not-found': 'لا يوجد حساب بهذا البريد.',
+          'auth/wrong-password': 'كلمة المرور خاطئة.', 'auth/invalid-credential': 'البريد أو كلمة المرور خاطئة.',
+          'auth/too-many-requests': 'محاولات كثيرة - جرّب لاحقاً.', 'permission-denied': 'القواعد تمنع العملية - تأكد من نشر القواعد المفتوحة.'
         };
         $('authErr').textContent = map[e.code] || (e.code + ' : ' + e.message);
         console.error(e);
       } finally { btn.disabled = false; btn.textContent = authMode === 'login' ? 'دخول' : 'إنشاء حساب'; }
     };
-
     $('logoutBtn').onclick = async () => {
-      await cleanupCall(true);
-      cleanupListeners();
-      await signOut(auth).catch(()=>{});
-      currentUser = null;
-      activeChatId = activePeerUid = activePeerName = activePeerCode = '';
-      lastMsgCount = 0; myBlocked = new Set();
+      await cleanupCall(true); cleanupListeners(); await signOut(auth).catch(()=>{});
+      currentUser = null; activeChatId = activePeerUid = activePeerName = activePeerCode = '';
+      lastMsgCount = 0; myBlocked = new Set(); clearLastChat();
       ['myChatsList','messagesBox','incomingRequestsList','outgoingRequestsList','blockedList'].forEach(id => { const el = $(id); if (el) el.innerHTML = ''; });
-      $('targetCodeInput').value = '';
-      $('meBadge').textContent = 'غير مسجل';
-      $('logoutBtn').style.display = 'none';
-      $('callStatus').textContent = ''; $('chatErr').textContent = '';
-      $('profileErr').textContent = ''; $('profileOk').textContent = '';
+      $('targetCodeInput').value = ''; $('meBadge').textContent = 'غير مسجل'; $('logoutBtn').style.display = 'none';
+      $('chatErr').textContent = ''; $('profileErr').textContent = ''; $('profileOk').textContent = '';
       $('emailInput').value = ''; $('passInput').value = ''; $('nameInput').value = '';
       showScreen('authScreen');
     };
-
     $('copyCodeBtn').onclick = async () => {
       if (!currentUser?.code) return;
       try { await navigator.clipboard.writeText(currentUser.code); $('copyCodeBtn').textContent = 'تم ✓'; setTimeout(()=>$('copyCodeBtn').textContent='نسخ',1500); }
       catch { prompt('انسخ كودك:', currentUser.code); }
     };
-
     $('shareCodeBtn').onclick = async () => {
       if (!currentUser?.code) return;
       const text = `كودي على Chat: ${currentUser.code} — راسلني!`;
-      try {
-        if (navigator.share) await navigator.share({ title: 'Chat', text });
-        else { await navigator.clipboard.writeText(text); toast('تم النسخ ✓'); }
-      } catch {}
+      try { if (navigator.share) await navigator.share({ title: 'Chat', text }); else { await navigator.clipboard.writeText(text); toast('تم النسخ ✓'); } } catch {}
     };
 
     function enterApp(user) {
@@ -620,30 +671,32 @@
       $('logoutBtn').style.display = 'inline-block';
       showScreen('mainScreen');
       switchTab('chatsTab');
-      listenMyUserDoc();
-      loadStatuses();
-      listenForIncomingCalls();
-      loadMyChats();
-      loadIncomingRequests();
-      loadOutgoingRequests();
-      renderBlocked();
-      setupPinLock();
-      requestNotifPermission();
-      updateNotifBtn();
+      listenMyUserDoc(); loadStatuses(); listenForIncomingCalls(); loadMyChats();
+      loadIncomingRequests(); loadOutgoingRequests(); renderBlocked(); setupPinLock();
+      requestNotifPermission(); updateNotifBtn();
+      // ✅ استئناف آخر محادثة
+      const last = getLastChat();
+      if (last && last.peerUid) {
+        setTimeout(async () => {
+          try {
+            const peerSnap = await getDoc(doc(db,'users',last.peerUid));
+            if (peerSnap.exists()) {
+              const p = peerSnap.data();
+              openChat(last.peerUid, p.name || last.peerName, p.code || last.peerCode, last.peerColor || colorFor(last.peerUid));
+            }
+          } catch {}
+        }, 600);
+      }
     }
 
     function setupPinLock() {
       pinCode = localStorage.getItem('pin_code') || '';
-      if (pinCode && $('pinLock') && !sessionStorage.getItem('pin_unlocked')) {
-        $('pinLock').classList.add('active');
-      }
+      if (pinCode && $('pinLock') && !sessionStorage.getItem('pin_unlocked')) $('pinLock').classList.add('active');
     }
     $('pinUnlockBtn').onclick = () => {
       if ($('pinInput').value === pinCode) {
-        sessionStorage.setItem('pin_unlocked','1');
-        $('pinLock').classList.remove('active');
-        $('pinInput').value = '';
-        $('pinErr').textContent = '';
+        sessionStorage.setItem('pin_unlocked','1'); $('pinLock').classList.remove('active');
+        $('pinInput').value = ''; $('pinErr').textContent = '';
       } else { $('pinErr').textContent = 'رمز خاطئ'; }
     };
     $('pinSetupBtn').onclick = () => {
@@ -680,6 +733,39 @@
       unsubMsgs = unsubStatuses = unsubIncomingCalls = unsubCallDoc = unsubRemoteCandidates = unsubMyChats = unsubIncomingReqs = unsubOutgoingReqs = unsubMyUserDoc = unsubTypingDoc = null;
     }
 
+    // ===== CALL CLEANUP + UI =====
+    function showCallOverlay(type, peerName, peerCode, peerColor) {
+      currentCallType = type;
+      $('callTypeBadge').textContent = type === 'video' ? '🎥 مكالمة فيديو' : '🎙️ مكالمة صوتية';
+      $('callPeerName').textContent = displayName(peerName, peerCode);
+      $('callPeerAvatar').textContent = initial(peerName);
+      $('callPeerAvatar').style.background = peerColor || colorFor(peerCode || 'x');
+      $('callBigAvatar').textContent = initial(peerName);
+      $('callBigName').textContent = peerName || '—';
+      $('callStatus').textContent = 'جاري الاتصال...';
+      $('callBigState').textContent = 'جاري الاتصال...';
+      // Reset videos
+      $('remoteVideo').style.display = 'none';
+      $('remoteVideo').srcObject = null;
+      $('localVideo').style.display = 'none';
+      $('localVideo').srcObject = null;
+      $('callRemoteAvatar').style.display = 'flex';
+      // Reset controls
+      micMuted = false; camOff = false;
+      $('toggleMicBtn').classList.remove('toggle-off'); $('toggleMicBtn').textContent = '🎙️';
+      $('toggleCamBtn').classList.remove('toggle-off'); $('toggleCamBtn').textContent = '📹';
+      $('toggleCamBtn').style.display = type === 'video' ? 'flex' : 'none';
+      $('callOverlay').classList.add('active');
+    }
+    function hideCallOverlay() {
+      $('callOverlay').classList.remove('active');
+      $('remoteVideo').srcObject = null; $('localVideo').srcObject = null;
+    }
+    function setCallStatusText(t) {
+      $('callStatus').textContent = t;
+      $('callBigState').textContent = t;
+    }
+
     async function cleanupCall(clearRemote = false) {
       if (callTimeout) { clearTimeout(callTimeout); callTimeout = null; }
       if (unsubCallDoc) { unsubCallDoc(); unsubCallDoc = null; }
@@ -692,13 +778,17 @@
       pendingIncomingCall = null;
       if (clearRemote && activeCallId) { try { await deleteDoc(doc(db,'calls',activeCallId)); } catch {} }
       activeCallId = null;
+      hideCallOverlay();
     }
 
-    async function ensureLocalStream() {
-      if (!navigator.mediaDevices?.getUserMedia) throw new Error('المتصفح لا يدعم الكاميرا (يتطلب HTTPS).');
+    async function ensureLocalStream(needVideo) {
+      if (!navigator.mediaDevices?.getUserMedia) throw new Error('المتصفح لا يدعم الكاميرا/الميكروفون (يتطلب HTTPS).');
       if (localStream) return localStream;
-      localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
-      $('localVideo').srcObject = localStream;
+      localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: !!needVideo });
+      if (needVideo) {
+        $('localVideo').srcObject = localStream;
+        $('localVideo').style.display = 'block';
+      }
       return localStream;
     }
 
@@ -740,7 +830,7 @@
         if ((peer.blocked || []).includes(currentUser.uid)) { $('chatErr').textContent = 'هذا المستخدم حظرك.'; return; }
         if (myBlocked.has(peerUid)) { $('chatErr').textContent = 'انت حاظر هذا المستخدم.'; return; }
         const cid = chatIdFor(currentUser.uid, peerUid);
-        if ((await getDoc(doc(db,'chats',cid))).exists()) { $('targetCodeInput').value = ''; openChat(peerUid, peer.name || code, peer.code || code); return; }
+        if ((await getDoc(doc(db,'chats',cid))).exists()) { $('targetCodeInput').value = ''; openChat(peerUid, peer.name || code, peer.code || code, peer.color); return; }
         const reqId = [currentUser.uid, peerUid].sort().join('_');
         const rSnap = await getDoc(doc(db,'chatRequests',reqId));
         if (rSnap.exists()) {
@@ -750,8 +840,7 @@
         }
         await setDoc(doc(db,'chatRequests',reqId), { id: reqId, from: currentUser.uid, fromCode: currentUser.code, fromName: currentUser.name, to: peerUid, toCode: code, toName: peer.name || code, status: 'pending', createdAt: serverTimestamp() });
         $('targetCodeInput').value = '';
-        $('chatErr').style.color = 'var(--green)';
-        $('chatErr').textContent = 'تم إرسال الطلب ✓ بانتظار الموافقة.';
+        $('chatErr').style.color = 'var(--green)'; $('chatErr').textContent = 'تم إرسال الطلب ✓ بانتظار الموافقة.';
         setTimeout(()=>{ $('chatErr').textContent=''; $('chatErr').style.color=''; }, 3000);
       } catch (e) { console.error(e); $('chatErr').textContent = 'خطأ: ' + (e.code || e.message); }
     };
@@ -761,7 +850,6 @@
       const q = query(collection(db,'chatRequests'), where('to','==',currentUser.uid), where('status','==','pending'));
       unsubIncomingReqs = onSnapshot(q, (snap) => {
         const list = $('incomingRequestsList'); list.innerHTML = '';
-        // ✅ إشعار لطلبات المراسلة الجديدة
         snap.docChanges().forEach((change) => {
           if (change.type === 'added') {
             const r = change.doc.data();
@@ -802,12 +890,11 @@
       batch.set(doc(db,'chats',cid), {
         participants: [currentUser.uid, r.from], names, codes,
         lastMessage: '', lastSender: '', lastMessageAt: serverTimestamp(),
-        unread: { [currentUser.uid]: 0, [r.from]: 0 },
-        createdAt: serverTimestamp()
+        unread: { [currentUser.uid]: 0, [r.from]: 0 }, createdAt: serverTimestamp()
       }, { merge: true });
       batch.update(doc(db,'chatRequests',r.id), { status: 'accepted', acceptedAt: serverTimestamp() });
       await batch.commit();
-      openChat(r.from, r.fromName, r.fromCode || peer.code || '');
+      openChat(r.from, r.fromName, r.fromCode || peer.code || '', peer.color);
     }
 
     function loadOutgoingRequests() {
@@ -864,29 +951,23 @@
           const c = d.data();
           const peerUid = (c.participants || []).find(x => x !== currentUser.uid) || '';
           allChatsCache.push({
-            peerUid,
-            peerName: (c.names && c.names[peerUid]) || 'مستخدم',
-            peerCode: (c.codes && c.codes[peerUid]) || '',
-            peerColor: colorFor(peerUid),
+            peerUid, peerName: (c.names && c.names[peerUid]) || 'مستخدم',
+            peerCode: (c.codes && c.codes[peerUid]) || '', peerColor: colorFor(peerUid),
             unread: (c.unread && c.unread[currentUser.uid]) || 0,
-            lastMessage: c.lastMessage || '',
-            lastSender: c.lastSender || ''
+            lastMessage: c.lastMessage || '', lastSender: c.lastSender || ''
           });
         });
         renderChatsList($('chatSearchInput').value);
-        // ✅ إشعار للرسائل الجديدة في المحادثات غير المفتوحة
         snap.docChanges().forEach((change) => {
           if (change.type !== 'modified') return;
-          const c = change.doc.data();
-          const cid = change.doc.id;
-          if (activeChatId === cid) return; // المحادثة المفتوحة تُعالج في openChat
+          const c = change.doc.data(); const cid = change.doc.id;
+          if (activeChatId === cid) return;
           if (c.lastSender === currentUser.uid) return;
           if (mutedChats.has(cid)) return;
           const peerUid = (c.participants || []).find(x => x !== currentUser.uid);
           const peerName = (c.names && c.names[peerUid]) || 'مستخدم';
           const peerCode = (c.codes && c.codes[peerUid]) || '';
-          const preview = c.lastMessage || 'رسالة جديدة';
-          showLocalNotification(displayName(peerName, peerCode), preview, cid, 'chat-' + cid);
+          showLocalNotification(displayName(peerName, peerCode), c.lastMessage || 'رسالة جديدة', cid, 'chat-' + cid);
         });
       }, (err) => console.error('myChats', err));
     }
@@ -898,6 +979,7 @@
       activeChatId = chatIdFor(currentUser.uid, peerUid);
       activePeerUid = peerUid; activePeerName = peerName; activePeerCode = peerCode;
       lastMsgCount = 0; replyTo = null;
+      saveLastChat(peerUid, peerName, peerCode, peerColor || colorFor(peerUid));
       $('replyPreview').classList.remove('active');
       $('chatPeerTitle').textContent = displayName(peerName, peerCode);
       $('chatPeerAvatar').textContent = initial(peerName);
@@ -937,7 +1019,6 @@
           box.appendChild(div);
         });
         box.scrollTop = box.scrollHeight;
-        // ✅ إشعار محلي للرسالة الجديدة
         snap.docChanges().forEach((change) => {
           if (change.type !== 'added') return;
           const m = change.doc.data();
@@ -1036,17 +1117,13 @@
     $('imgBtn').onclick = () => $('chatImgInput').click();
     $('chatImgInput').onchange = async (e) => {
       const f = e.target.files[0]; if (!f) return;
-      try {
-        const imgData = await compressImage(f);
-        await sendMessageObj({ imgData });
-      } catch (err) { alert('تعذر إرسال الصورة: ' + err.message); }
+      try { const imgData = await compressImage(f); await sendMessageObj({ imgData }); }
+      catch (err) { alert('تعذر إرسال الصورة: ' + err.message); }
       e.target.value = '';
     };
 
     $('voiceBtn').onclick = async () => {
-      if (mediaRecorder && mediaRecorder.state === 'recording') {
-        mediaRecorder.stop(); return;
-      }
+      if (mediaRecorder && mediaRecorder.state === 'recording') { mediaRecorder.stop(); return; }
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         recordedChunks = [];
@@ -1057,9 +1134,7 @@
           const blob = new Blob(recordedChunks, { type: 'audio/webm' });
           if (blob.size > 500 * 1024) { alert('التسجيل طويل جداً (الحد 500KB).'); return; }
           const reader = new FileReader();
-          reader.onload = async () => {
-            try { await sendMessageObj({ audioData: reader.result }); } catch (err) { alert('تعذر إرسال الصوت'); }
-          };
+          reader.onload = async () => { try { await sendMessageObj({ audioData: reader.result }); } catch (err) { alert('تعذر إرسال الصوت'); } };
           reader.readAsDataURL(blob);
           $('voiceBtn').style.background = '';
         };
@@ -1203,8 +1278,7 @@
       try {
         await updateDoc(doc(db,'users',currentUser.uid), { blocked: arrayUnion(activePeerUid) });
         myBlocked.add(activePeerUid);
-        alert('تم الحظر.');
-        $('backToMainBtn').click();
+        alert('تم الحظر.'); $('backToMainBtn').click();
       } catch (e) { alert('خطأ: ' + (e.message || e.code)); }
     };
 
@@ -1236,10 +1310,10 @@
             const created = data.createdAt?.toMillis?.() || 0;
             if (created && Date.now() - created > 60000) return;
             pendingIncomingCall = { id: change.doc.id, ...data };
-            $('incomingCallText').textContent = `مكالمة واردة من ${displayName(data.fromName || 'مستخدم', data.fromCode || '')}`;
+            const typeLabel = data.callType === 'audio' ? '🎙️ مكالمة صوتية واردة' : '🎥 مكالمة فيديو واردة';
+            $('incomingCallText').textContent = `${typeLabel} من ${displayName(data.fromName || 'مستخدم', data.fromCode || '')}`;
             $('incomingCallBanner').classList.add('active');
-            // ✅ إشعار محلي للمكالمة الواردة
-            showLocalNotification('📞 مكالمة واردة', `من ${displayName(data.fromName || 'مستخدم', data.fromCode || '')}`, null, 'call-' + change.doc.id);
+            showLocalNotification(typeLabel, `من ${displayName(data.fromName || 'مستخدم', data.fromCode || '')}`, null, 'call-' + change.doc.id);
           }
           if (change.type === 'removed' && pendingIncomingCall?.id === change.doc.id) {
             $('incomingCallBanner').classList.remove('active'); pendingIncomingCall = null;
@@ -1248,22 +1322,16 @@
       });
     }
 
-    $('startCallBtn').onclick = async () => {
-      $('callStatus').textContent = '';
-      const peerCode = $('callPeerCode').value.trim().toUpperCase().replace(/\s+/g,'');
-      if (!peerCode || !currentUser) { $('callStatus').textContent = 'أدخل كود الطرف الآخر.'; return; }
-      if (!isValidCode(peerCode)) { $('callStatus').textContent = 'صيغة الكود غلط (مثال: ABC123)'; return; }
-      if (peerCode === currentUser.code) { $('callStatus').textContent = 'لا يمكنك الاتصال بنفسك.'; return; }
+    // بدء مكالمة (نوع: video أو audio)
+    async function startCall(peerUid, peerName, peerCode, peerColor, callType) {
+      if (!currentUser) return;
+      if (myBlocked.has(peerUid)) { toast('انت حاظر هذا المستخدم.'); return; }
+      if (peerUid === currentUser.uid) { toast('لا يمكنك الاتصال بنفسك.'); return; }
       try {
-        const cSnap = await getDoc(doc(db,'codes',peerCode));
-        if (!cSnap.exists()) { $('callStatus').textContent = 'لا يوجد حساب بهذا الكود.'; return; }
-        const peerUid = cSnap.data().uid;
-        if (myBlocked.has(peerUid)) { $('callStatus').textContent = 'انت حاظر هذا المستخدم.'; return; }
         const peerSnap = await getDoc(doc(db,'users',peerUid));
         const peerData = peerSnap.exists() ? peerSnap.data() : {};
-        if ((peerData.blocked || []).includes(currentUser.uid)) { $('callStatus').textContent = 'هذا المستخدم حظرك.'; return; }
-
-        await ensureChatDoc(peerUid, peerData.name || peerCode, peerCode);
+        if ((peerData.blocked || []).includes(currentUser.uid)) { toast('هذا المستخدم حظرك.'); return; }
+        await ensureChatDoc(peerUid, peerName || peerData.name || peerCode, peerCode || peerData.code || '');
 
         await cleanupCall(true);
         activeCallId = chatIdFor(currentUser.uid, peerUid);
@@ -1271,31 +1339,56 @@
         const callerCandidatesCol = collection(db,'calls',activeCallId,'callerCandidates');
         const calleeCandidatesCol = collection(db,'calls',activeCallId,'calleeCandidates');
 
+        showCallOverlay(callType, peerName || peerData.name || peerCode, peerCode || peerData.code || '', peerColor);
+        setCallStatusText(`جاري الاتصال بـ ${displayName(peerName || peerData.name || peerCode, peerCode || peerData.code || '')}...`);
+
         pc = new RTCPeerConnection(RTC_CONFIG);
-        const stream = await ensureLocalStream();
+        const stream = await ensureLocalStream(callType === 'video');
         stream.getTracks().forEach(t => pc.addTrack(t, stream));
-        pc.ontrack = (e) => { $('remoteVideo').srcObject = e.streams[0]; };
-        pc.onconnectionstatechange = () => { if (pc?.connectionState === 'failed' || pc?.connectionState === 'disconnected') $('callStatus').textContent = 'انقطع الاتصال.'; };
+        pc.ontrack = (e) => {
+          if (callType === 'video') {
+            $('remoteVideo').srcObject = e.streams[0];
+            $('remoteVideo').style.display = 'block';
+            $('callRemoteAvatar').style.display = 'none';
+          } else {
+            // مكالمة صوتية: لا نعرض الفيديو البعيد (فقط الصوت)
+            const remoteAudio = e.streams[0];
+            // تشغيل الصوت
+            const tmpAudio = document.createElement('audio');
+            tmpAudio.autoplay = true; tmpAudio.srcObject = remoteAudio; tmpAudio.style.display = 'none';
+            document.body.appendChild(tmpAudio);
+          }
+        };
+        pc.onconnectionstatechange = () => {
+          if (pc?.connectionState === 'failed' || pc?.connectionState === 'disconnected') {
+            setCallStatusText('انقطع الاتصال.');
+          }
+        };
         pc.onicecandidate = (e) => { if (e.candidate) addDoc(callerCandidatesCol, e.candidate.toJSON()).catch(()=>{}); };
 
         const offer = await pc.createOffer();
         await pc.setLocalDescription(offer);
-        await setDoc(callDocRef, { offer: { type: offer.type, sdp: offer.sdp }, from: currentUser.uid, fromCode: currentUser.code, fromName: currentUser.name, to: peerUid, answer: null, createdAt: serverTimestamp() }, { merge: false });
-        $('callStatus').textContent = `جاري الاتصال بـ ${peerCode}...`;
+        await setDoc(callDocRef, {
+          offer: { type: offer.type, sdp: offer.sdp },
+          from: currentUser.uid, fromCode: currentUser.code, fromName: currentUser.name,
+          to: peerUid, callType, answer: null, createdAt: serverTimestamp()
+        }, { merge: false });
 
         callTimeout = setTimeout(async () => {
-          if (activeCallId && pc && !pc.currentRemoteDescription) { $('callStatus').textContent = 'لا يوجد رد - تم الإلغاء.'; await cleanupCall(true); }
+          if (activeCallId && pc && !pc.currentRemoteDescription) {
+            setCallStatusText('لا يوجد رد - تم الإلغاء.'); await cleanupCall(true);
+          }
         }, CALL_TIMEOUT_MS);
 
         unsubCallDoc = onSnapshot(callDocRef, async (snap) => {
           const data = snap.data();
-          if (!data) { $('callStatus').textContent = 'تم إنهاء المكالمة.'; await cleanupCall(false); return; }
+          if (!data) { setCallStatusText('تم إنهاء المكالمة.'); await cleanupCall(false); return; }
           if (!pc?.currentRemoteDescription && data.answer) {
             if (callTimeout) { clearTimeout(callTimeout); callTimeout = null; }
             await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
             pendingCandidates.forEach(c => pc.addIceCandidate(c).catch(()=>{}));
             pendingCandidates = [];
-            $('callStatus').textContent = `متصل مع ${peerCode}`;
+            setCallStatusText(`متصل مع ${displayName(peerName || peerData.name || peerCode, peerCode || peerData.code || '')}`);
           }
         });
 
@@ -1308,17 +1401,55 @@
             }
           });
         });
-      } catch (e) { $('callStatus').textContent = e.message || 'تعذر بدء المكالمة.'; await cleanupCall(true); }
+      } catch (e) { toast(e.message || 'تعذر بدء المكالمة.'); await cleanupCall(true); }
+    }
+
+    // أزرار بدء المكالمة من تاب المكالمات
+    $('startVideoCallBtn').onclick = async () => {
+      const peerCode = $('callPeerCode').value.trim().toUpperCase().replace(/\s+/g,'');
+      if (!isValidCode(peerCode)) { toast('اكتب كود صحيح - مثال ABC123'); return; }
+      try {
+        const cSnap = await getDoc(doc(db,'codes',peerCode));
+        if (!cSnap.exists()) { toast('لا يوجد حساب بهذا الكود.'); return; }
+        const peerUid = cSnap.data().uid;
+        const peerSnap = await getDoc(doc(db,'users',peerUid));
+        const peer = peerSnap.exists() ? peerSnap.data() : {};
+        await startCall(peerUid, peer.name || peerCode, peerCode, peer.color, 'video');
+      } catch (e) { toast('خطأ: ' + (e.message || e.code)); }
+    };
+    $('startAudioCallBtn').onclick = async () => {
+      const peerCode = $('callPeerCode').value.trim().toUpperCase().replace(/\s+/g,'');
+      if (!isValidCode(peerCode)) { toast('اكتب كود صحيح - مثال ABC123'); return; }
+      try {
+        const cSnap = await getDoc(doc(db,'codes',peerCode));
+        if (!cSnap.exists()) { toast('لا يوجد حساب بهذا الكود.'); return; }
+        const peerUid = cSnap.data().uid;
+        const peerSnap = await getDoc(doc(db,'users',peerUid));
+        const peer = peerSnap.exists() ? peerSnap.data() : {};
+        await startCall(peerUid, peer.name || peerCode, peerCode, peer.color, 'audio');
+      } catch (e) { toast('خطأ: ' + (e.message || e.code)); }
     };
 
+    // أزرار المكالمة من داخل المحادثة
+    $('callVideoFromChatBtn').onclick = () => {
+      if (!activePeerUid) return;
+      startCall(activePeerUid, activePeerName, activePeerCode, colorFor(activePeerUid), 'video');
+    };
+    $('callAudioFromChatBtn').onclick = () => {
+      if (!activePeerUid) return;
+      startCall(activePeerUid, activePeerName, activePeerCode, colorFor(activePeerUid), 'audio');
+    };
+
+    // قبول المكالمة
     $('acceptCallBtn').onclick = async () => {
       if (!pendingIncomingCall || !currentUser) return;
       const incoming = pendingIncomingCall;
       $('incomingCallBanner').classList.remove('active');
+      const callType = incoming.callType || 'video';
       showScreen('mainScreen'); switchTab('callTab');
       try {
         const freshSnap = await getDoc(doc(db,'calls',incoming.id));
-        if (!freshSnap.exists()) { $('callStatus').textContent = 'انتهت المكالمة.'; pendingIncomingCall = null; return; }
+        if (!freshSnap.exists()) { toast('انتهت المكالمة.'); pendingIncomingCall = null; return; }
         await ensureChatDoc(incoming.from, incoming.fromName || 'مستخدم', incoming.fromCode || '');
         await cleanupCall(false);
         activeCallId = incoming.id;
@@ -1326,11 +1457,26 @@
         const callerCandidatesCol = collection(db,'calls',activeCallId,'callerCandidates');
         const calleeCandidatesCol = collection(db,'calls',activeCallId,'calleeCandidates');
 
+        showCallOverlay(callType, incoming.fromName || 'مستخدم', incoming.fromCode || '', colorFor(incoming.from));
+        setCallStatusText('جاري الاتصال...');
+
         pc = new RTCPeerConnection(RTC_CONFIG);
-        const stream = await ensureLocalStream();
+        const stream = await ensureLocalStream(callType === 'video');
         stream.getTracks().forEach(t => pc.addTrack(t, stream));
-        pc.ontrack = (e) => { $('remoteVideo').srcObject = e.streams[0]; };
-        pc.onconnectionstatechange = () => { if (pc?.connectionState === 'failed' || pc?.connectionState === 'disconnected') $('callStatus').textContent = 'انقطع الاتصال.'; };
+        pc.ontrack = (e) => {
+          if (callType === 'video') {
+            $('remoteVideo').srcObject = e.streams[0];
+            $('remoteVideo').style.display = 'block';
+            $('callRemoteAvatar').style.display = 'none';
+          } else {
+            const tmpAudio = document.createElement('audio');
+            tmpAudio.autoplay = true; tmpAudio.srcObject = e.streams[0]; tmpAudio.style.display = 'none';
+            document.body.appendChild(tmpAudio);
+          }
+        };
+        pc.onconnectionstatechange = () => {
+          if (pc?.connectionState === 'failed' || pc?.connectionState === 'disconnected') setCallStatusText('انقطع الاتصال.');
+        };
         pc.onicecandidate = (e) => { if (e.candidate) addDoc(calleeCandidatesCol, e.candidate.toJSON()).catch(()=>{}); };
 
         await pc.setRemoteDescription(new RTCSessionDescription(incoming.offer));
@@ -1339,7 +1485,7 @@
         const answer = await pc.createAnswer();
         await pc.setLocalDescription(answer);
         await setDoc(callDocRef, { answer: { type: answer.type, sdp: answer.sdp } }, { merge: true });
-        $('callStatus').textContent = `متصل مع ${displayName(incoming.fromName || 'مستخدم', incoming.fromCode || '')}`;
+        setCallStatusText(`متصل مع ${displayName(incoming.fromName || 'مستخدم', incoming.fromCode || '')}`);
 
         unsubRemoteCandidates = onSnapshot(callerCandidatesCol, (snap) => {
           snap.docChanges().forEach((change) => {
@@ -1352,9 +1498,9 @@
         });
 
         unsubCallDoc = onSnapshot(callDocRef, async (snap) => {
-          if (!snap.exists()) { $('callStatus').textContent = 'تم إنهاء المكالمة.'; await cleanupCall(false); }
+          if (!snap.exists()) { setCallStatusText('تم إنهاء المكالمة.'); await cleanupCall(false); }
         });
-      } catch (e) { $('callStatus').textContent = e.message || 'تعذر الرد.'; await cleanupCall(true); }
+      } catch (e) { toast(e.message || 'تعذر الرد.'); await cleanupCall(true); }
     };
 
     $('rejectCallBtn').onclick = async () => {
@@ -1365,9 +1511,26 @@
       try { await deleteDoc(doc(db,'calls',callId)); } catch {}
     };
 
+    // أزرار التحكم داخل المكالمة
+    $('toggleMicBtn').onclick = () => {
+      if (!localStream) return;
+      micMuted = !micMuted;
+      localStream.getAudioTracks().forEach(t => t.enabled = !micMuted);
+      $('toggleMicBtn').classList.toggle('toggle-off', micMuted);
+      $('toggleMicBtn').textContent = micMuted ? '🔇' : '🎙️';
+    };
+    $('toggleCamBtn').onclick = () => {
+      if (!localStream) return;
+      camOff = !camOff;
+      localStream.getVideoTracks().forEach(t => t.enabled = !camOff);
+      $('toggleCamBtn').classList.toggle('toggle-off', camOff);
+      $('toggleCamBtn').textContent = camOff ? '📵' : '📹';
+    };
     $('hangupBtn').onclick = async () => {
       await cleanupCall(true);
-      $('callStatus').textContent = 'تم إنهاء المكالمة.';
+    };
+    $('hangupBtn2').onclick = async () => {
+      await cleanupCall(true);
     };
 
     // ===== AUTO LOGIN =====
@@ -1385,7 +1548,7 @@
     });
   </script>
 
-  <!-- ===== تسجيل Service Worker ===== -->
+  <!-- ===== Service Worker ===== -->
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
