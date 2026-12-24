@@ -3,22 +3,30 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0b141a" />
+  <meta name="theme-color" content="#0d1f3c" />
   <title>Chat</title>
+
+  <!-- ===== PWA / GitHub Pages ===== -->
   <link rel="manifest" href="manifest.json" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Chat" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+
   <style>
     :root {
-      /* ===== الألوان الجديدة: أصفر رئيسي + أزرق غامق للخانات ===== */
       --bg: #0a1628;
       --panel: #0f1f3a;
       --card: #162a4a;
       --border: #1e3a5f;
       --text: #f5f7fa;
       --muted: #8fa3c0;
-      --green: #f5c542;          /* الأصفر الرئيسي */
-      --green-dark: #2a4a7a;      /* أزرق غامق للرسائل الخاصة */
+      --green: #f5c542;
+      --green-dark: #2a4a7a;
       --red: #e74c3c;
-      --input: #0b1a30;           /* خانات الإدخال أزرق غامق */
+      --input: #0b1a30;
       --yellow: #f5c542;
       --yellow-soft: #d4a72c;
       --navy: #0d1f3c;
@@ -265,8 +273,9 @@
             <button id="pinSetupBtn" type="button">حفظ</button>
           </div>
           <div class="section-title">إشعارات وصوت</div>
-          <div class="profile-row">
-            <button id="soundToggleBtn" type="button" class="secondary sound-toggle">🔔 الصوت: مفعل</button>
+          <div class="profile-row" style="flex-wrap:wrap;">
+            <button id="notifPermBtn" type="button" class="secondary sound-toggle">🔔 الإشعارات: مفعل</button>
+            <button id="soundToggleBtn" type="button" class="secondary sound-toggle">🔊 الصوت: مفعل</button>
             <button id="notifToggleBtn" type="button" class="secondary sound-toggle">📳 الاهتزاز: مفعل</button>
           </div>
           <button id="deleteAccountBtn" type="button" class="danger">حذف الحساب نهائياً</button>
@@ -311,6 +320,7 @@
     </div>
   </div>
   <div class="toast" id="toast"></div>
+
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
     import { getAuth, onAuthStateChanged, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, updatePassword, deleteUser } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
@@ -341,6 +351,7 @@
     let soundEnabled = true, vibrationEnabled = true;
     let mutedChats = new Set(JSON.parse(localStorage.getItem('muted_chats') || '[]'));
     let pinCode = localStorage.getItem('pin_code') || '';
+    let notifEnabled = localStorage.getItem('notif_enabled') !== 'false';
 
     const $ = (id) => document.getElementById(id);
     const isValidCode = (c) => CODE_REGEX.test(String(c || ''));
@@ -353,32 +364,94 @@
     const toast = (msg) => { const t = $('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'), 2500); };
     const fmtTime = (ts) => { if (!ts) return ''; const d = ts.toDate ? ts.toDate() : new Date(ts); return d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }); };
 
+    // ===== NOTIFICATIONS (Local) =====
+    async function requestNotifPermission() {
+      if (!('Notification' in window)) return;
+      if (Notification.permission === 'granted') return;
+      if (Notification.permission === 'denied') return;
+      try {
+        const perm = await Notification.requestPermission();
+        if (perm === 'granted') toast('✅ تم تفعيل الإشعارات');
+      } catch (e) { console.warn('notif perm', e); }
+    }
+
+    function showLocalNotification(title, body, chatId = null, tag = null) {
+      if (!notifEnabled) return;
+      if (!('Notification' in window)) return;
+      if (Notification.permission !== 'granted') return;
+      if (document.visibilityState === 'visible' && document.hasFocus()) return;
+      try {
+        const opts = {
+          body: body || '',
+          icon: 'icon-192.png',
+          badge: 'icon-192.png',
+          vibrate: vibrationEnabled ? [200, 100, 200] : undefined,
+          tag: tag || ('msg-' + Date.now()),
+          renotify: true,
+          data: { chatId, url: location.href }
+        };
+        const n = new Notification(title, opts);
+        n.onclick = () => {
+          window.focus();
+          if (chatId && currentUser) {
+            const c = allChatsCache.find(x => chatId.startsWith(chatIdFor(currentUser.uid, x.peerUid)));
+            if (c) openChat(c.peerUid, c.peerName, c.peerCode, c.peerColor);
+          }
+          n.close();
+        };
+      } catch (e) { console.warn('showNotif', e); }
+    }
+
+    function updateNotifBtn() {
+      const b = $('notifPermBtn');
+      if (!b) return;
+      if (!('Notification' in window)) {
+        b.textContent = '🔔 الإشعارات: غير مدعومة';
+        b.disabled = true;
+        return;
+      }
+      if (Notification.permission === 'denied') {
+        b.textContent = '🔔 الإشعارات: مرفوضة من المتصفح';
+        return;
+      }
+      b.textContent = notifEnabled ? '🔔 الإشعارات: مفعل' : '🔔 الإشعارات: مكتوم';
+    }
+
+    $('notifPermBtn') && ($('notifPermBtn').onclick = async () => {
+      if (!notifEnabled) {
+        notifEnabled = true;
+        localStorage.setItem('notif_enabled', 'true');
+        await requestNotifPermission();
+      } else {
+        if (Notification.permission !== 'granted') {
+          await requestNotifPermission();
+          if (Notification.permission !== 'granted') { updateNotifBtn(); return; }
+        }
+        notifEnabled = false;
+        localStorage.setItem('notif_enabled', 'false');
+        toast('تم كتم الإشعارات');
+      }
+      updateNotifBtn();
+    });
+
     // ===== دالة إنشاء/ضمان وجود وثيقة المحادثة لدى الطرفين =====
-    // تُستدعى عند فتح محادثة أو بدء مكالمة أو قبول طلب، لضمان ظهور المحادثة في قائمة الطرفين
     async function ensureChatDoc(peerUid, peerName, peerCode) {
       if (!currentUser || !peerUid) return null;
       const cid = chatIdFor(currentUser.uid, peerUid);
       try {
         const chatRef = doc(db, 'chats', cid);
         const snap = await getDoc(chatRef);
-        const names = {};
-        names[currentUser.uid] = currentUser.name;
-        names[peerUid] = peerName || 'مستخدم';
-        const codes = {};
-        codes[currentUser.uid] = currentUser.code;
-        codes[peerUid] = peerCode || '';
+        const names = {}; names[currentUser.uid] = currentUser.name; names[peerUid] = peerName || 'مستخدم';
+        const codes = {}; codes[currentUser.uid] = currentUser.code; codes[peerUid] = peerCode || '';
         if (!snap.exists()) {
           await setDoc(chatRef, {
             participants: [currentUser.uid, peerUid],
             names, codes,
-            lastMessage: '',
-            lastSender: '',
-            lastMessageAt: serverTimestamp(),
+            lastMessage: '', lastSender: '', lastMessageAt: serverTimestamp(),
             unread: { [currentUser.uid]: 0, [peerUid]: 0 },
             createdAt: serverTimestamp()
           });
         } else {
-          // دمج الأسماء والأكواد لضمان حداثتها
           const old = snap.data();
           await updateDoc(chatRef, {
             names: { ...(old.names || {}), ...names },
@@ -555,6 +628,8 @@
       loadOutgoingRequests();
       renderBlocked();
       setupPinLock();
+      requestNotifPermission();
+      updateNotifBtn();
     }
 
     function setupPinLock() {
@@ -686,6 +761,13 @@
       const q = query(collection(db,'chatRequests'), where('to','==',currentUser.uid), where('status','==','pending'));
       unsubIncomingReqs = onSnapshot(q, (snap) => {
         const list = $('incomingRequestsList'); list.innerHTML = '';
+        // ✅ إشعار لطلبات المراسلة الجديدة
+        snap.docChanges().forEach((change) => {
+          if (change.type === 'added') {
+            const r = change.doc.data();
+            showLocalNotification('👤 طلب مراسلة جديد', `من ${displayName(r.fromName, r.fromCode)}`, null, 'req-' + r.id);
+          }
+        });
         let count = 0;
         snap.forEach(d => {
           const r = d.data(); count++;
@@ -792,11 +874,25 @@
           });
         });
         renderChatsList($('chatSearchInput').value);
+        // ✅ إشعار للرسائل الجديدة في المحادثات غير المفتوحة
+        snap.docChanges().forEach((change) => {
+          if (change.type !== 'modified') return;
+          const c = change.doc.data();
+          const cid = change.doc.id;
+          if (activeChatId === cid) return; // المحادثة المفتوحة تُعالج في openChat
+          if (c.lastSender === currentUser.uid) return;
+          if (mutedChats.has(cid)) return;
+          const peerUid = (c.participants || []).find(x => x !== currentUser.uid);
+          const peerName = (c.names && c.names[peerUid]) || 'مستخدم';
+          const peerCode = (c.codes && c.codes[peerUid]) || '';
+          const preview = c.lastMessage || 'رسالة جديدة';
+          showLocalNotification(displayName(peerName, peerCode), preview, cid, 'chat-' + cid);
+        });
       }, (err) => console.error('myChats', err));
     }
     $('chatSearchInput').oninput = (e) => renderChatsList(e.target.value);
 
-    // ===== OPEN CHAT (معدّل: يضمن بقاء المحادثة لدى الطرفين) =====
+    // ===== OPEN CHAT =====
     async function openChat(peerUid, peerName, peerCode = '', peerColor = '') {
       if (myBlocked.has(peerUid)) { alert('انت حاظر هذا المستخدم.'); return; }
       activeChatId = chatIdFor(currentUser.uid, peerUid);
@@ -807,7 +903,6 @@
       $('chatPeerAvatar').textContent = initial(peerName);
       $('chatPeerAvatar').style.background = peerColor || colorFor(peerUid);
       showScreen('chatRoomScreen');
-      // ✅ ضمان وجود وثيقة المحادثة لدى الطرفين فوراً عند الفتح
       await ensureChatDoc(peerUid, peerName, peerCode);
       try {
         const chatRef = doc(db,'chats',activeChatId);
@@ -842,6 +937,15 @@
           box.appendChild(div);
         });
         box.scrollTop = box.scrollHeight;
+        // ✅ إشعار محلي للرسالة الجديدة
+        snap.docChanges().forEach((change) => {
+          if (change.type !== 'added') return;
+          const m = change.doc.data();
+          if (m.sender === currentUser.uid) return;
+          if (mutedChats.has(activeChatId)) return;
+          const preview = m.text || (m.imgData ? '📷 صورة' : m.audioData ? '🎙️ رسالة صوتية' : 'رسالة جديدة');
+          showLocalNotification(displayName(activePeerName, activePeerCode), preview, activeChatId, 'msg-' + activeChatId);
+        });
         if (snap.size > lastMsgCount) {
           lastMsgCount = snap.size;
           const msgs = snap.docs; const lastMsg = msgs[msgs.length-1]?.data();
@@ -857,9 +961,7 @@
       if (unsubTypingDoc) unsubTypingDoc();
       unsubTypingDoc = onSnapshot(doc(db,'chats',activeChatId), (snap) => {
         const d = snap.data();
-        if (d && d.typing && d.typing[currentUser.uid]) {
-          // peer typing indicator
-        }
+        if (d && d.typing && d.typing[currentUser.uid]) { /* peer typing */ }
       });
     }
 
@@ -931,7 +1033,6 @@
       finally { isSendingMsg = false; $('sendMsgBtn').disabled = false; }
     };
 
-    // ===== إرسال صورة في المحادثة =====
     $('imgBtn').onclick = () => $('chatImgInput').click();
     $('chatImgInput').onchange = async (e) => {
       const f = e.target.files[0]; if (!f) return;
@@ -942,7 +1043,6 @@
       e.target.value = '';
     };
 
-    // ===== رسالة صوتية =====
     $('voiceBtn').onclick = async () => {
       if (mediaRecorder && mediaRecorder.state === 'recording') {
         mediaRecorder.stop(); return;
@@ -969,7 +1069,6 @@
       } catch (e) { alert('تعذر الوصول للميكروفون: ' + e.message); }
     };
 
-    // ===== Emoji Picker =====
     const EMOJIS = ['😀','😂','🥰','😍','😎','🤔','😢','😡','👍','👎','❤️','💔','🔥','✨','🎉','🎂','🙏','👏','💪','🌟','😴','🤗','😇','🤩','😜','🤪','😱','🤯','🥳','😋','🍕','🍔','☕','⚽','🎵','📱','💻','🚀','❤️‍🔥','💯'];
     const ep = $('emojiPicker');
     EMOJIS.forEach(e => { const s = document.createElement('span'); s.textContent = e; s.onclick = () => { $('msgInput').value += e; ep.classList.remove('active'); }; ep.appendChild(s); });
@@ -1118,14 +1217,14 @@
 
     $('soundToggleBtn').onclick = () => {
       soundEnabled = !soundEnabled;
-      $('soundToggleBtn').textContent = '🔔 الصوت: ' + (soundEnabled ? 'مفعل' : 'مكتوم');
+      $('soundToggleBtn').textContent = '🔊 الصوت: ' + (soundEnabled ? 'مفعل' : 'مكتوم');
     };
     $('notifToggleBtn').onclick = () => {
       vibrationEnabled = !vibrationEnabled;
       $('notifToggleBtn').textContent = '📳 الاهتزاز: ' + (vibrationEnabled ? 'مفعل' : 'مغلق');
     };
 
-    // ===== CALLS (معدّل: يضمن بقاء المحادثة عند بدء المكالمة) =====
+    // ===== CALLS =====
     function listenForIncomingCalls() {
       if (unsubIncomingCalls) unsubIncomingCalls();
       const q = query(collection(db,'calls'), where('to','==',currentUser.uid));
@@ -1139,6 +1238,8 @@
             pendingIncomingCall = { id: change.doc.id, ...data };
             $('incomingCallText').textContent = `مكالمة واردة من ${displayName(data.fromName || 'مستخدم', data.fromCode || '')}`;
             $('incomingCallBanner').classList.add('active');
+            // ✅ إشعار محلي للمكالمة الواردة
+            showLocalNotification('📞 مكالمة واردة', `من ${displayName(data.fromName || 'مستخدم', data.fromCode || '')}`, null, 'call-' + change.doc.id);
           }
           if (change.type === 'removed' && pendingIncomingCall?.id === change.doc.id) {
             $('incomingCallBanner').classList.remove('active'); pendingIncomingCall = null;
@@ -1162,7 +1263,6 @@
         const peerData = peerSnap.exists() ? peerSnap.data() : {};
         if ((peerData.blocked || []).includes(currentUser.uid)) { $('callStatus').textContent = 'هذا المستخدم حظرك.'; return; }
 
-        // ✅ ضمان وجود المحادثة لدى الطرفين عند بدء المكالمة
         await ensureChatDoc(peerUid, peerData.name || peerCode, peerCode);
 
         await cleanupCall(true);
@@ -1219,7 +1319,6 @@
       try {
         const freshSnap = await getDoc(doc(db,'calls',incoming.id));
         if (!freshSnap.exists()) { $('callStatus').textContent = 'انتهت المكالمة.'; pendingIncomingCall = null; return; }
-        // ✅ ضمان وجود المحادثة لدى الطرفين عند قبول المكالمة
         await ensureChatDoc(incoming.from, incoming.fromName || 'مستخدم', incoming.fromCode || '');
         await cleanupCall(false);
         activeCallId = incoming.id;
@@ -1284,6 +1383,17 @@
         }
       } catch (e) { console.error('auto-login', e); }
     });
+  </script>
+
+  <!-- ===== تسجيل Service Worker ===== -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js')
+          .then((reg) => console.log('✅ Service Worker registered:', reg.scope))
+          .catch((err) => console.error('❌ Service Worker error:', err));
+      });
+    }
   </script>
 </body>
 </html>
