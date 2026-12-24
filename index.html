@@ -8,101 +8,123 @@
   <link rel="manifest" href="manifest.json" />
   <style>
     :root {
-      --bg: #0b141a; --panel: #111b21; --card: #202c33; --border: #2a3942;
-      --text: #e9edef; --muted: #8696a0; --green: #00a884; --green-dark: #005c4b;
-      --red: #d9534f; --input: #111b21;
+      /* ===== الألوان الجديدة: أصفر رئيسي + أزرق غامق للخانات ===== */
+      --bg: #0a1628;
+      --panel: #0f1f3a;
+      --card: #162a4a;
+      --border: #1e3a5f;
+      --text: #f5f7fa;
+      --muted: #8fa3c0;
+      --green: #f5c542;          /* الأصفر الرئيسي */
+      --green-dark: #2a4a7a;      /* أزرق غامق للرسائل الخاصة */
+      --red: #e74c3c;
+      --input: #0b1a30;           /* خانات الإدخال أزرق غامق */
+      --yellow: #f5c542;
+      --yellow-soft: #d4a72c;
+      --navy: #0d1f3c;
     }
     body.light {
-      --bg: #f0f2f5; --panel: #ffffff; --card: #ffffff; --border: #e0e0e0;
-      --text: #111b21; --muted: #667781; --green: #008069; --green-dark: #d9fdd3;
-      --red: #d9534f; --input: #f0f2f5;
+      --bg: #eef2f7;
+      --panel: #ffffff;
+      --card: #ffffff;
+      --border: #d0dae8;
+      --text: #0f1f3a;
+      --muted: #5a6b82;
+      --green: #c9a227;
+      --green-dark: #cfe0f5;
+      --red: #d9534f;
+      --input: #e6eef8;
+      --yellow: #c9a227;
+      --yellow-soft: #a8871a;
+      --navy: #0f1f3a;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     html, body { height: 100%; background: var(--bg); color: var(--text); overflow: hidden; }
     .app { display: flex; flex-direction: column; height: 100dvh; max-width: 900px; margin: 0 auto; background: var(--panel); }
-    header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px; background: var(--card); border-bottom: 1px solid var(--border); }
-    .brand { font-weight: 700; font-size: 18px; color: var(--green); }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px; background: var(--navy); border-bottom: 2px solid var(--yellow); }
+    .brand { font-weight: 700; font-size: 18px; color: var(--yellow); }
     .header-actions { display: flex; align-items: center; gap: 8px; }
-    .badge { font-size: 12px; background: var(--input); padding: 4px 10px; border-radius: 999px; color: var(--muted); white-space: nowrap; max-width: 170px; overflow: hidden; text-overflow: ellipsis; }
-    .icon-btn { width: 36px; height: 36px; border-radius: 50%; background: var(--input); color: var(--text); display: flex; align-items: center; justify-content: center; font-size: 16px; cursor: pointer; border: none; padding: 0; }
+    .badge { font-size: 12px; background: var(--input); padding: 4px 10px; border-radius: 999px; color: var(--muted); white-space: nowrap; max-width: 170px; overflow: hidden; text-overflow: ellipsis; border: 1px solid var(--border); }
+    .icon-btn { width: 36px; height: 36px; border-radius: 50%; background: var(--input); color: var(--yellow); display: flex; align-items: center; justify-content: center; font-size: 16px; cursor: pointer; border: 1px solid var(--border); padding: 0; }
     .logout-btn { width: auto; padding: 5px 10px; font-size: 12px; border-radius: 8px; background: var(--border); color: var(--text); display: none; }
     .screen { flex: 1; display: none; flex-direction: column; overflow: hidden; }
     .screen.active { display: flex; }
-    .auth-box { margin: auto; width: 92%; max-width: 380px; background: var(--card); padding: 24px; border-radius: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .auth-box { margin: auto; width: 92%; max-width: 380px; background: var(--card); padding: 24px; border-radius: 16px; display: flex; flex-direction: column; gap: 12px; border: 1px solid var(--border); }
     input, textarea, button { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--input); color: var(--text); font-size: 15px; }
-    button { background: var(--green); color: #0b141a; font-weight: 700; border: none; cursor: pointer; }
+    input:focus, textarea:focus { outline: none; border-color: var(--yellow); box-shadow: 0 0 0 2px rgba(245,197,66,.25); }
+    button { background: var(--yellow); color: #0a1628; font-weight: 700; border: none; cursor: pointer; }
     button:disabled { opacity: .6; cursor: not-allowed; }
     button.secondary { background: var(--border); color: var(--text); }
     button.danger { background: var(--red); color: #fff; }
-    .tabs { display: flex; background: var(--card); border-bottom: 1px solid var(--border); overflow-x: auto; }
+    .tabs { display: flex; background: var(--navy); border-bottom: 2px solid var(--yellow); overflow-x: auto; }
     .tabs button { flex: 1; min-width: 68px; border-radius: 0; background: transparent; color: var(--muted); padding: 12px 4px; font-size: 12px; position: relative; white-space: nowrap; }
-    .tabs button.active { color: var(--green); border-bottom: 2px solid var(--green); }
+    .tabs button.active { color: var(--yellow); border-bottom: 2px solid var(--yellow); }
     .tab-badge { position: absolute; top: 5px; left: 6px; background: var(--red); color: #fff; font-size: 10px; min-width: 15px; height: 15px; border-radius: 99px; display: flex; align-items: center; justify-content: center; padding: 0 4px; }
     .list { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
-    .card { background: var(--card); padding: 12px 14px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; gap: 8px; }
+    .card { background: var(--card); padding: 12px 14px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; gap: 8px; border: 1px solid var(--border); }
     .card .info { flex: 1; min-width: 0; }
     .card strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .messages { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
-    .msg { max-width: 78%; padding: 8px 12px; border-radius: 12px; background: var(--card); align-self: flex-start; word-break: break-word; position: relative; }
-    .msg.me { background: var(--green-dark); align-self: flex-end; }
+    .messages { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 8px; background: var(--bg); }
+    .msg { max-width: 78%; padding: 8px 12px; border-radius: 12px; background: var(--card); align-self: flex-start; word-break: break-word; position: relative; border: 1px solid var(--border); }
+    .msg.me { background: var(--green-dark); align-self: flex-end; border-color: var(--yellow-soft); }
     .msg img { max-width: 100%; border-radius: 8px; display: block; margin-top: 4px; }
     .msg-audio { width: 240px; max-width: 100%; margin-top: 4px; }
     .msg-time { font-size: 10px; color: var(--muted); margin-top: 4px; text-align: left; }
-    .msg-reply { font-size: 12px; color: var(--muted); border-right: 3px solid var(--green); padding: 4px 8px; margin-bottom: 4px; background: rgba(0,0,0,.15); border-radius: 4px; }
-    .composer { display: flex; gap: 6px; padding: 8px; background: var(--card); border-top: 1px solid var(--border); align-items: center; }
+    .msg-reply { font-size: 12px; color: var(--muted); border-right: 3px solid var(--yellow); padding: 4px 8px; margin-bottom: 4px; background: rgba(0,0,0,.25); border-radius: 4px; }
+    .composer { display: flex; gap: 6px; padding: 8px; background: var(--navy); border-top: 2px solid var(--yellow); align-items: center; }
     .composer input { flex: 1; }
     .composer .icon-btn { width: 42px; height: 42px; flex-shrink: 0; }
     .call-bar { display: none; gap: 8px; padding: 10px; background: var(--panel); align-items: center; justify-content: space-between; flex-wrap: wrap; }
     .call-bar.active { display: flex; }
-    video { width: 48%; max-width: 240px; height: 140px; border-radius: 8px; background: #000; object-fit: cover; }
+    video { width: 48%; max-width: 240px; height: 140px; border-radius: 8px; background: #000; object-fit: cover; border: 1px solid var(--border); }
     .status-img { width: 100%; max-height: 240px; object-fit: cover; border-radius: 10px; margin-top: 8px; }
     .err { color: #ff6b6b; font-size: 13px; min-height: 18px; word-break: break-word; }
-    .ok { color: var(--green); font-size: 13px; min-height: 18px; }
-    .incoming-call { display: none; padding: 10px 14px; background: var(--green-dark); align-items: center; justify-content: space-between; gap: 8px; }
+    .ok { color: var(--yellow); font-size: 13px; min-height: 18px; }
+    .incoming-call { display: none; padding: 10px 14px; background: var(--green-dark); align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--yellow); }
     .incoming-call.active { display: flex; }
-    .my-code-box { background: var(--input); border: 1px dashed var(--green); border-radius: 12px; padding: 12px; text-align: center; }
-    .my-code-box b { font-size: 22px; letter-spacing: 2px; color: var(--green); }
+    .my-code-box { background: var(--input); border: 1px dashed var(--yellow); border-radius: 12px; padding: 12px; text-align: center; }
+    .my-code-box b { font-size: 22px; letter-spacing: 2px; color: var(--yellow); }
     .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.75); display: none; align-items: center; justify-content: center; z-index: 999; padding: 16px; }
     .modal-overlay.active { display: flex; }
-    .modal-box { background: var(--card); width: 100%; max-width: 360px; border-radius: 20px; padding: 26px 22px; text-align: center; display: flex; flex-direction: column; gap: 14px; border: 1px solid var(--green); }
-    .modal-box .big-code { font-size: 40px; font-weight: 800; letter-spacing: 4px; color: var(--green); background: var(--input); padding: 16px 10px; border-radius: 14px; border: 1px dashed var(--green); }
-    .unread-badge { background: var(--green); color: #fff; font-size: 12px; font-weight: 700; min-width: 22px; height: 22px; border-radius: 999px; display: flex; align-items: center; justify-content: center; padding: 0 6px; flex-shrink: 0; }
+    .modal-box { background: var(--card); width: 100%; max-width: 360px; border-radius: 20px; padding: 26px 22px; text-align: center; display: flex; flex-direction: column; gap: 14px; border: 1px solid var(--yellow); }
+    .modal-box .big-code { font-size: 40px; font-weight: 800; letter-spacing: 4px; color: var(--yellow); background: var(--input); padding: 16px 10px; border-radius: 14px; border: 1px dashed var(--yellow); }
+    .unread-badge { background: var(--yellow); color: #0a1628; font-size: 12px; font-weight: 700; min-width: 22px; height: 22px; border-radius: 999px; display: flex; align-items: center; justify-content: center; padding: 0 6px; flex-shrink: 0; }
     .chat-preview { font-size: 12px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
     .chat-preview.unread-text { color: var(--text); font-weight: 700; }
-    .section-title { font-size: 13px; color: var(--muted); padding: 0 4px; margin-top: 4px; }
+    .section-title { font-size: 13px; color: var(--yellow); padding: 0 4px; margin-top: 4px; }
     .req-actions { display: flex; gap: 6px; flex-shrink: 0; }
     .req-actions button { width: auto; padding: 6px 12px; font-size: 12px; }
     .empty-msg { font-size: 13px; color: var(--muted); text-align: center; padding: 16px; }
-    .profile-row { display: flex; gap: 8px; align-items: center; padding: 10px; background: var(--card); border-radius: 12px; }
+    .profile-row { display: flex; gap: 8px; align-items: center; padding: 10px; background: var(--input); border-radius: 12px; border: 1px solid var(--border); }
     .profile-row input { flex: 1; }
     .profile-row button { width: auto; padding: 10px 14px; }
-    .blocked-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: var(--card); border-radius: 12px; }
+    .blocked-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: var(--card); border-radius: 12px; border: 1px solid var(--border); }
     .hint { font-size: 12px; color: var(--muted); text-align: center; line-height: 1.6; }
     .auth-toggle { display: flex; gap: 6px; background: var(--input); padding: 4px; border-radius: 10px; }
     .auth-toggle button { flex: 1; padding: 8px; font-size: 13px; border-radius: 8px; background: transparent; color: var(--muted); }
-    .auth-toggle button.active { background: var(--green); color: #0b141a; }
+    .auth-toggle button.active { background: var(--yellow); color: #0a1628; }
     .pass-wrap { position: relative; }
-    .pass-wrap .toggle-eye { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); background: transparent; width: auto; padding: 4px 8px; color: var(--muted); font-size: 16px; }
+    .pass-wrap .toggle-eye { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); background: transparent; width: auto; padding: 4px 8px; color: var(--yellow); font-size: 16px; }
     .avatar { width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #fff; flex-shrink: 0; font-size: 18px; }
     .avatar.sm { width: 34px; height: 34px; font-size: 14px; }
     .chat-header-avatar { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
-    .typing-indicator { font-size: 12px; color: var(--green); font-style: italic; padding: 4px 14px; min-height: 20px; }
+    .typing-indicator { font-size: 12px; color: var(--yellow); font-style: italic; padding: 4px 14px; min-height: 20px; }
     .msg-actions { position: absolute; top: 4px; left: 4px; display: none; gap: 4px; }
     .msg:hover .msg-actions { display: flex; }
-    .msg-actions button { width: auto; padding: 2px 6px; font-size: 11px; background: rgba(0,0,0,.5); color: #fff; border-radius: 6px; }
-    .emoji-picker { position: absolute; bottom: 60px; right: 10px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 8px; display: none; grid-template-columns: repeat(8, 1fr); gap: 4px; max-width: 280px; z-index: 50; }
+    .msg-actions button { width: auto; padding: 2px 6px; font-size: 11px; background: rgba(0,0,0,.6); color: #fff; border-radius: 6px; }
+    .emoji-picker { position: absolute; bottom: 60px; right: 10px; background: var(--card); border: 1px solid var(--yellow); border-radius: 12px; padding: 8px; display: none; grid-template-columns: repeat(8, 1fr); gap: 4px; max-width: 280px; z-index: 50; }
     .emoji-picker.active { display: grid; }
     .emoji-picker span { cursor: pointer; font-size: 20px; text-align: center; padding: 4px; border-radius: 6px; }
     .emoji-picker span:hover { background: var(--border); }
-    .reply-preview { background: var(--input); border-right: 3px solid var(--green); padding: 6px 10px; border-radius: 8px; margin: 0 8px; font-size: 12px; color: var(--muted); display: none; align-items: center; justify-content: space-between; }
+    .reply-preview { background: var(--input); border-right: 3px solid var(--yellow); padding: 6px 10px; border-radius: 8px; margin: 0 8px; font-size: 12px; color: var(--muted); display: none; align-items: center; justify-content: space-between; }
     .reply-preview.active { display: flex; }
-    .reply-preview button { width: auto; padding: 4px 8px; font-size: 11px; background: transparent; color: var(--muted); }
+    .reply-preview button { width: auto; padding: 4px 8px; font-size: 11px; background: transparent; color: var(--yellow); }
     .status-card-actions { display: flex; justify-content: flex-end; margin-top: 8px; }
     .status-card-actions button { width: auto; padding: 4px 10px; font-size: 11px; }
     .pin-lock { position: fixed; inset: 0; background: var(--bg); z-index: 9999; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 14px; padding: 24px; }
     .pin-lock.active { display: flex; }
     .pin-lock input { max-width: 240px; text-align: center; font-size: 20px; letter-spacing: 8px; }
-    .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--card); color: var(--text); padding: 10px 20px; border-radius: 10px; border: 1px solid var(--border); font-size: 13px; z-index: 1000; opacity: 0; transition: opacity .3s; pointer-events: none; }
+    .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--card); color: var(--yellow); padding: 10px 20px; border-radius: 10px; border: 1px solid var(--yellow); font-size: 13px; z-index: 1000; opacity: 0; transition: opacity .3s; pointer-events: none; }
     .toast.show { opacity: 1; }
     .search-bar { padding: 8px 12px; }
     .search-bar input { width: 100%; }
@@ -213,7 +235,7 @@
       <div class="screen" id="profileTab">
         <div style="padding:12px; display:flex; flex-direction:column; gap:10px;">
           <div class="profile-row">
-            <div class="avatar" id="myAvatar" style="background:#00a884;">A</div>
+            <div class="avatar" id="myAvatar" style="background:#f5c542; color:#0a1628;">A</div>
             <div style="flex:1;">
               <strong id="profileName">---</strong>
               <div style="font-size:12px; color:var(--muted);" id="profileEmail">---</div>
@@ -252,7 +274,7 @@
       </div>
     </section>
     <section class="screen" id="chatRoomScreen">
-      <div style="padding:10px; background:var(--card); display:flex; gap:8px; align-items:center;">
+      <div style="padding:10px; background:var(--navy); display:flex; gap:8px; align-items:center; border-bottom: 2px solid var(--yellow);">
         <button id="backToMainBtn" type="button" class="secondary" style="width:auto; padding:8px 12px;">رجوع</button>
         <div class="chat-header-avatar">
           <div class="avatar sm" id="chatPeerAvatar" style="background:#3498db;">?</div>
@@ -291,7 +313,7 @@
   <div class="toast" id="toast"></div>
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
-    import { getAuth, onAuthStateChanged, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, updatePassword, deleteUser, EmailAuthProvider, reauthenticateWithCredential } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+    import { getAuth, onAuthStateChanged, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, updatePassword, deleteUser } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
     import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, addDoc, query, orderBy, onSnapshot, where, writeBatch, updateDoc, increment, serverTimestamp, arrayUnion, arrayRemove, limit, getDocs } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
     const firebaseConfig = { apiKey: "AIzaSyC4xf2Zux1y7igHWoVMGr1D1sqBk1dODR0", authDomain: "chat-b7d29.firebaseapp.com", databaseURL: "https://chat-b7d29-default-rtdb.firebaseio.com", projectId: "chat-b7d29", storageBucket: "chat-b7d29.firebasestorage.app", messagingSenderId: "180533047807", appId: "1:180533047807:web:c188d6b51b04b9fa5077ca", measurementId: "G-2XX7EVMDN0" };
@@ -303,7 +325,7 @@
     const CALL_TIMEOUT_MS = 30000;
     const MAX_IMG_SIZE = 500 * 1024;
     const CODE_REGEX = /^[A-Z]{3}\d{3}$/;
-    const COLORS = ['#00a884','#3498db','#9b59b6','#e67e22','#e74c3c','#1abc9c','#f39c12','#2c3e50'];
+    const COLORS = ['#f5c542','#3498db','#9b59b6','#e67e22','#e74c3c','#1abc9c','#2c3e50','#d4a72c'];
 
     let currentUser = null;
     let activeChatId = null, activePeerUid = null, activePeerName = '', activePeerCode = '';
@@ -331,6 +353,43 @@
     const toast = (msg) => { const t = $('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'), 2500); };
     const fmtTime = (ts) => { if (!ts) return ''; const d = ts.toDate ? ts.toDate() : new Date(ts); return d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }); };
 
+    // ===== دالة إنشاء/ضمان وجود وثيقة المحادثة لدى الطرفين =====
+    // تُستدعى عند فتح محادثة أو بدء مكالمة أو قبول طلب، لضمان ظهور المحادثة في قائمة الطرفين
+    async function ensureChatDoc(peerUid, peerName, peerCode) {
+      if (!currentUser || !peerUid) return null;
+      const cid = chatIdFor(currentUser.uid, peerUid);
+      try {
+        const chatRef = doc(db, 'chats', cid);
+        const snap = await getDoc(chatRef);
+        const names = {};
+        names[currentUser.uid] = currentUser.name;
+        names[peerUid] = peerName || 'مستخدم';
+        const codes = {};
+        codes[currentUser.uid] = currentUser.code;
+        codes[peerUid] = peerCode || '';
+        if (!snap.exists()) {
+          await setDoc(chatRef, {
+            participants: [currentUser.uid, peerUid],
+            names, codes,
+            lastMessage: '',
+            lastSender: '',
+            lastMessageAt: serverTimestamp(),
+            unread: { [currentUser.uid]: 0, [peerUid]: 0 },
+            createdAt: serverTimestamp()
+          });
+        } else {
+          // دمج الأسماء والأكواد لضمان حداثتها
+          const old = snap.data();
+          await updateDoc(chatRef, {
+            names: { ...(old.names || {}), ...names },
+            codes: { ...(old.codes || {}), ...codes },
+            participants: [currentUser.uid, peerUid]
+          });
+        }
+        return cid;
+      } catch (e) { console.error('ensureChatDoc', e); return null; }
+    }
+
     // ===== ثيم فاتح/ليلي =====
     if (localStorage.getItem('theme') === 'light') document.body.classList.add('light');
     $('themeToggleBtn').onclick = () => {
@@ -338,7 +397,6 @@
       localStorage.setItem('theme', document.body.classList.contains('light') ? 'light' : 'dark');
     };
 
-    // ===== تشغيل/إيقاف كلمة المرور =====
     $('togglePassBtn').onclick = () => {
       const p = $('passInput');
       p.type = p.type === 'password' ? 'text' : 'password';
@@ -374,7 +432,6 @@
       $('forgotPassBtn').style.display = 'none';
     };
 
-    // ===== نسيت كلمة المرور =====
     $('forgotPassBtn').onclick = async () => {
       const email = $('emailInput').value.trim().toLowerCase();
       if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { $('authErr').textContent = 'أدخل بريدك أولاً في خانة البريد.'; return; }
@@ -387,7 +444,7 @@
 
     async function ensureProfileForAuthUser(authUser, nameInputValue) {
       const existing = await getDoc(doc(db,'users',authUser.uid));
-      if (existing.exists()) return existing.data();
+      if (existing.exists()) return { profile: existing.data(), isNew: false };
       let name = (nameInputValue || '').replace(/\s+/g,' ').trim();
       if (name.length < 3) name = (authUser.email || 'user').split('@')[0];
       const nameKey = normalizeName(name) + '_' + authUser.uid.slice(0,4);
@@ -413,13 +470,12 @@
           btn.textContent = 'جاري الدخول...';
           const cred = await signInWithEmailAndPassword(auth, email, pass);
           const res = await ensureProfileForAuthUser(cred.user, '');
-          const profile = res.profile || res;
-          enterApp(profile);
-          if (res.isNew) showCodeModal(profile.code);
+          enterApp(res.profile);
+          if (res.isNew) showCodeModal(res.profile.code);
         } else {
           btn.textContent = 'جاري الإنشاء...';
           const name = $('nameInput').value.replace(/\s+/g,' ').trim();
-          if (name.length < 3) { $('authErr').textContent = 'أدخل اسم فريد (3 أحرف على الأقل).'; return; }
+          if (name.length < 3) { $('authErr').textContent = 'أدخل اسم فريد (3 أحرف على الأقل).'; btn.disabled = false; btn.textContent = 'إنشاء حساب'; return; }
           let cred;
           try { cred = await createUserWithEmailAndPassword(auth, email, pass); }
           catch (e) {
@@ -427,9 +483,8 @@
             else throw e;
           }
           const res = await ensureProfileForAuthUser(cred.user, name);
-          const profile = res.profile || res;
-          enterApp(profile);
-          if (res.isNew) showCodeModal(profile.code);
+          enterApp(res.profile);
+          if (res.isNew) showCodeModal(res.profile.code);
         }
       } catch (e) {
         const map = {
@@ -502,7 +557,6 @@
       setupPinLock();
     }
 
-    // ===== قفل PIN =====
     function setupPinLock() {
       pinCode = localStorage.getItem('pin_code') || '';
       if (pinCode && $('pinLock') && !sessionStorage.getItem('pin_unlocked')) {
@@ -525,7 +579,6 @@
       $('profileOk').textContent = 'تم حفظ رمز PIN ✓'; setTimeout(()=>$('profileOk').textContent='',2000);
     };
 
-    // ===== استمع لملف المستخدم الحي =====
     function listenMyUserDoc() {
       if (unsubMyUserDoc) unsubMyUserDoc();
       unsubMyUserDoc = onSnapshot(doc(db,'users',currentUser.uid), (snap) => {
@@ -667,7 +720,8 @@
       batch.set(doc(db,'chats',cid), {
         participants: [currentUser.uid, r.from], names, codes,
         lastMessage: '', lastSender: '', lastMessageAt: serverTimestamp(),
-        unread: { [currentUser.uid]: 0, [r.from]: 0 }
+        unread: { [currentUser.uid]: 0, [r.from]: 0 },
+        createdAt: serverTimestamp()
       }, { merge: true });
       batch.update(doc(db,'chatRequests',r.id), { status: 'accepted', acceptedAt: serverTimestamp() });
       await batch.commit();
@@ -742,7 +796,7 @@
     }
     $('chatSearchInput').oninput = (e) => renderChatsList(e.target.value);
 
-    // ===== OPEN CHAT =====
+    // ===== OPEN CHAT (معدّل: يضمن بقاء المحادثة لدى الطرفين) =====
     async function openChat(peerUid, peerName, peerCode = '', peerColor = '') {
       if (myBlocked.has(peerUid)) { alert('انت حاظر هذا المستخدم.'); return; }
       activeChatId = chatIdFor(currentUser.uid, peerUid);
@@ -753,6 +807,8 @@
       $('chatPeerAvatar').textContent = initial(peerName);
       $('chatPeerAvatar').style.background = peerColor || colorFor(peerUid);
       showScreen('chatRoomScreen');
+      // ✅ ضمان وجود وثيقة المحادثة لدى الطرفين فوراً عند الفتح
+      await ensureChatDoc(peerUid, peerName, peerCode);
       try {
         const chatRef = doc(db,'chats',activeChatId);
         const snap = await getDoc(chatRef);
@@ -798,12 +854,11 @@
           }
         }
       });
-      // typing listener
       if (unsubTypingDoc) unsubTypingDoc();
       unsubTypingDoc = onSnapshot(doc(db,'chats',activeChatId), (snap) => {
         const d = snap.data();
         if (d && d.typing && d.typing[currentUser.uid]) {
-          // peer is typing? note we store as typing[uid] for currentUser only if peer typed
+          // peer typing indicator
         }
       });
     }
@@ -848,7 +903,7 @@
         const codes = {}; codes[currentUser.uid] = currentUser.code; codes[activePeerUid] = activePeerCode || '';
         const lastMsgPreview = text || (payload.imgData ? '📷 صورة' : payload.audioData ? '🎙️ صوت' : '');
         if (!snap.exists()) {
-          await setDoc(chatRef, { participants: [currentUser.uid, activePeerUid], names, codes, lastMessage: lastMsgPreview, lastSender: currentUser.uid, lastMessageAt: serverTimestamp(), unread: { [activePeerUid]: 1, [currentUser.uid]: 0 } });
+          await setDoc(chatRef, { participants: [currentUser.uid, activePeerUid], names, codes, lastMessage: lastMsgPreview, lastSender: currentUser.uid, lastMessageAt: serverTimestamp(), unread: { [activePeerUid]: 1, [currentUser.uid]: 0 }, createdAt: serverTimestamp() });
         } else {
           const old = snap.data();
           await updateDoc(chatRef, { lastMessage: lastMsgPreview, lastSender: currentUser.uid, lastMessageAt: serverTimestamp(), names: { ...(old.names || {}), ...names }, codes: { ...(old.codes || {}), ...codes }, ['unread.'+activePeerUid]: increment(1), ['typing.'+currentUser.uid]: 0 });
@@ -909,7 +964,7 @@
           $('voiceBtn').style.background = '';
         };
         mediaRecorder.start();
-        $('voiceBtn').style.background = '#d9534f';
+        $('voiceBtn').style.background = '#e74c3c';
         toast('🔴 جاري التسجيل... اضغط مرة أخرى للإرسال');
       } catch (e) { alert('تعذر الوصول للميكروفون: ' + e.message); }
     };
@@ -1070,7 +1125,7 @@
       $('notifToggleBtn').textContent = '📳 الاهتزاز: ' + (vibrationEnabled ? 'مفعل' : 'مغلق');
     };
 
-    // ===== CALLS =====
+    // ===== CALLS (معدّل: يضمن بقاء المحادثة عند بدء المكالمة) =====
     function listenForIncomingCalls() {
       if (unsubIncomingCalls) unsubIncomingCalls();
       const q = query(collection(db,'calls'), where('to','==',currentUser.uid));
@@ -1104,7 +1159,11 @@
         const peerUid = cSnap.data().uid;
         if (myBlocked.has(peerUid)) { $('callStatus').textContent = 'انت حاظر هذا المستخدم.'; return; }
         const peerSnap = await getDoc(doc(db,'users',peerUid));
-        if (peerSnap.exists() && (peerSnap.data().blocked || []).includes(currentUser.uid)) { $('callStatus').textContent = 'هذا المستخدم حظرك.'; return; }
+        const peerData = peerSnap.exists() ? peerSnap.data() : {};
+        if ((peerData.blocked || []).includes(currentUser.uid)) { $('callStatus').textContent = 'هذا المستخدم حظرك.'; return; }
+
+        // ✅ ضمان وجود المحادثة لدى الطرفين عند بدء المكالمة
+        await ensureChatDoc(peerUid, peerData.name || peerCode, peerCode);
 
         await cleanupCall(true);
         activeCallId = chatIdFor(currentUser.uid, peerUid);
@@ -1160,6 +1219,8 @@
       try {
         const freshSnap = await getDoc(doc(db,'calls',incoming.id));
         if (!freshSnap.exists()) { $('callStatus').textContent = 'انتهت المكالمة.'; pendingIncomingCall = null; return; }
+        // ✅ ضمان وجود المحادثة لدى الطرفين عند قبول المكالمة
+        await ensureChatDoc(incoming.from, incoming.fromName || 'مستخدم', incoming.fromCode || '');
         await cleanupCall(false);
         activeCallId = incoming.id;
         const callDocRef = doc(db,'calls',activeCallId);
@@ -1218,9 +1279,8 @@
         if (snap.exists()) enterApp(snap.data());
         else {
           const res = await ensureProfileForAuthUser(u, '');
-          const profile = res.profile || res;
-          enterApp(profile);
-          showCodeModal(profile.code);
+          enterApp(res.profile);
+          showCodeModal(res.profile.code);
         }
       } catch (e) { console.error('auto-login', e); }
     });
