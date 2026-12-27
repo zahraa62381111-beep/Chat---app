@@ -385,6 +385,9 @@
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
     import { getAuth, onAuthStateChanged, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, updatePassword, deleteUser } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
     import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, addDoc, query, orderBy, onSnapshot, where, writeBatch, updateDoc, increment, serverTimestamp, arrayUnion, arrayRemove, limit, getDocs } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+    // ===== EmailJS (CDN module) =====
+    import emailjs from "https://cdn.jsdelivr.net/npm/@emailjs/browser@4/+esm";
+    emailjs.init("7MByogAtg0U3cY48b");
 
     const firebaseConfig = { apiKey: "AIzaSyC4xf2Zux1y7igHWoVMGr1D1sqBk1dODR0", authDomain: "chat-b7d29.firebaseapp.com", databaseURL: "https://chat-b7d29-default-rtdb.firebaseio.com", projectId: "chat-b7d29", storageBucket: "chat-b7d29.firebasestorage.app", messagingSenderId: "180533047807", appId: "1:180533047807:web:c188d6b51b04b9fa5077ca", measurementId: "G-2XX7EVMDN0" };
     const app = initializeApp(firebaseConfig);
@@ -426,7 +429,7 @@
     let ringAudioCtx = null, ringInterval = null, vibrateInterval = null;
 
     // Email verification state
-    let pendingSignup = null; // { name, email, pass, code, expiresAt, attempts }
+    let pendingSignup = null;
     let verifyTimer = null;
 
     const $ = (id) => document.getElementById(id);
@@ -582,22 +585,16 @@
 
     // ===== EMAIL VERIFY =====
     async function sendVerifyEmail(email, code) {
-      const payload = {
-        service_id: EMAILJS_SERVICE_ID,
-        template_id: EMAILJS_TEMPLATE_ID,
-        user_id: EMAILJS_PUBLIC_KEY,
-        template_params: { to_email: email, code: code, email: email }
-      };
-      const res = await fetch(EMAILJS_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
+      try { localStorage.setItem("code_" + email, code); } catch {}
+      await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+        to_email: email, email: email, code: code
       });
-      if (!res.ok) {
-        const text = await res.text().catch(()=> '');
-        throw new Error('EmailJS: ' + res.status + ' ' + text);
-      }
       return true;
+    }
+
+    // تحقق مساعد
+    function checkCode(email, input) {
+      return input === localStorage.getItem("code_" + email);
     }
 
     function fillDigitInputs(code) {
@@ -675,7 +672,6 @@
         $('authErr').textContent = `كود خاطئ. المحاولات المتبقية: ${5 - pendingSignup.attempts}`;
         return;
       }
-      // Code correct → create Firebase account
       const btn = $('verifyBtn'); btn.disabled = true; btn.textContent = 'جاري إنشاء الحساب...';
       try {
         let cred;
